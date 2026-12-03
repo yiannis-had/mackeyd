@@ -1,0 +1,399 @@
+// Mac Zed feel on Linux (with keyd: Alt = ⌘ layer, Super = Opt layer).
+// keyd turns Mac shortcuts into Linux keystrokes (see the [dev-zed-zed*] section
+// of ~/.config/keyd/app.conf); these bindings make Zed run the action Mac Zed
+// runs for each one. Generated from Zed 1.30.2's default-macos.json and
+// default-linux.json: only shortcuts where Linux Zed would differ are listed.
+// Not reproducible on Linux: Mac's real-Ctrl (emacs-style) editor shortcuts,
+// because Ctrl is what ⌘ sends here.
+[
+  {
+    "context": "",
+    "bindings": {
+      "ctrl-home": "menu::SelectFirst",
+      "ctrl-end": "menu::SelectLast",
+      "ctrl-shift-c": "collab_panel::ToggleFocus"
+    }
+  },
+  {
+    "context": "Editor",
+    "bindings": {
+      "ctrl-alt-shift-backspace": "editor::DeleteToBeginningOfLine",
+      "ctrl-alt-shift-delete": "editor::DeleteToEndOfLine",
+      "ctrl-pageup": "editor::PageUp",
+      "ctrl-pagedown": "editor::PageDown",
+      "ctrl-alt-g b": "git::Blame",
+      "ctrl-alt-g m": "git::OpenModifiedFiles",
+      "ctrl-alt-g r": "git::ReviewDiff",
+      "ctrl-shift-up": [
+        "editor::AddSelectionAbove",
+        {
+          "skip_soft_wrap": true
+        }
+      ],
+      "ctrl-shift-down": [
+        "editor::AddSelectionBelow",
+        {
+          "skip_soft_wrap": true
+        }
+      ],
+      "alt-shift-up": "editor::DuplicateLineUp",
+      "alt-shift-down": "editor::DuplicateLineDown",
+      "alt-shift-pageup": "editor::SelectPreviousSyntaxNode",
+      "alt-shift-pagedown": "editor::SelectNextSyntaxNode",
+      "ctrl-alt-shift-f12": "editor::GoToTypeDefinitionSplit",
+      "ctrl-alt-[": "editor::Fold",
+      "ctrl-alt-]": "editor::UnfoldLines"
+    }
+  },
+  {
+    "context": "Editor && mode == full",
+    "bindings": {
+      "ctrl-alt-l": [
+        "buffer_search::Deploy",
+        {
+          "selection_search_enabled": true
+        }
+      ],
+      "ctrl-e": "buffer_search::UseSelectionForFind"
+    }
+  },
+  {
+    "context": "Editor && multibuffer",
+    "bindings": {
+      "ctrl-home": "editor::MoveToStartOfExcerpt",
+      "ctrl-end": "editor::MoveToStartOfNextExcerpt",
+      "ctrl-shift-home": "editor::SelectToStartOfExcerpt",
+      "ctrl-shift-end": "editor::SelectToStartOfNextExcerpt"
+    }
+  },
+  {
+    "context": "Editor && !agent_diff && !AgentPanel",
+    "bindings": {
+      "ctrl-alt-z": "git::Restore",
+      "ctrl-alt-y": "git::ToggleStaged",
+      "ctrl-y": "git::StageAndNext",
+      "ctrl-shift-y": "git::UnstageAndNext"
+    }
+  },
+  {
+    "context": "AgentDiff",
+    "bindings": {
+      "ctrl-y": "agent::Keep"
+    }
+  },
+  {
+    "context": "Editor && editor_agent_diff",
+    "bindings": {
+      "ctrl-y": "agent::Keep"
+    }
+  },
+  {
+    "context": "AgentPanel",
+    "bindings": {
+      "ctrl-alt-m": "agent::ToggleOptionsMenu"
+    }
+  },
+  {
+    "context": "AcpThread",
+    "bindings": {
+      "ctrl-alt-y": "agent::AllowAlways",
+      "ctrl-y": "agent::AllowOnce",
+      "ctrl-alt-z": "agent::RejectOnce",
+      "ctrl-alt-c": "search::ToggleCaseSensitive",
+      "ctrl-alt-w": "search::ToggleWholeWord",
+      "ctrl-alt-x": "search::ToggleRegex"
+    }
+  },
+  {
+    "context": "ThreadHistory > Editor",
+    "bindings": {
+      "shift-backspace": "agent::RemoveSelectedThread"
+    }
+  },
+  {
+    "context": "ThreadsArchiveView",
+    "bindings": {
+      "backspace": "agent::ArchiveSelectedThread"
+    }
+  },
+  {
+    "context": "BufferSearchBar",
+    "bindings": {
+      "ctrl-alt-l": "search::ToggleSelection",
+      "ctrl-shift-o": "outline::Toggle"
+    }
+  },
+  {
+    "context": "ProjectSearchBar",
+    "bindings": {
+      "ctrl-shift-j": "project_search::ToggleFilters"
+    }
+  },
+  {
+    "context": "ProjectSearchBar && in_replace > Editor",
+    "bindings": {
+      "ctrl-enter": "search::ReplaceAll"
+    }
+  },
+  {
+    "context": "ProjectSearchView",
+    "bindings": {
+      "ctrl-shift-j": "project_search::ToggleFilters",
+      "ctrl-shift-enter": "project_search::ToggleAllSearchResults"
+    }
+  },
+  {
+    "context": "Pane",
+    "bindings": {
+      "ctrl-alt-shift-t": [
+        "pane::CloseOtherItems",
+        {
+          "close_pinned": false
+        }
+      ],
+      "ctrl-f": "project_search::ToggleFocus",
+      "ctrl-alt-l": "search::ToggleSelection",
+      "ctrl-alt-c": "search::ToggleCaseSensitive",
+      "ctrl-alt-w": "search::ToggleWholeWord",
+      "ctrl-alt-x": "search::ToggleRegex",
+      "ctrl-shift-f": "pane::DeploySearch"
+    }
+  },
+  {
+    "context": "Workspace",
+    "bindings": {
+      "ctrl-o": "workspace::Open",
+      "ctrl-1": [
+        "workspace::ActivatePane",
+        0
+      ],
+      "ctrl-2": [
+        "workspace::ActivatePane",
+        1
+      ],
+      "ctrl-3": [
+        "workspace::ActivatePane",
+        2
+      ],
+      "ctrl-4": [
+        "workspace::ActivatePane",
+        3
+      ],
+      "ctrl-5": [
+        "workspace::ActivatePane",
+        4
+      ],
+      "ctrl-6": [
+        "workspace::ActivatePane",
+        5
+      ],
+      "ctrl-7": [
+        "workspace::ActivatePane",
+        6
+      ],
+      "ctrl-8": [
+        "workspace::ActivatePane",
+        7
+      ],
+      "ctrl-9": [
+        "workspace::ActivatePane",
+        8
+      ],
+      "ctrl-r": "workspace::ToggleRightDock",
+      "ctrl-k home": "workspace::ActivatePaneLeft",
+      "ctrl-k end": "workspace::ActivatePaneRight",
+      "ctrl-k ctrl-home": "workspace::ActivatePaneUp",
+      "ctrl-k ctrl-end": "workspace::ActivatePaneDown"
+    }
+  },
+  {
+    "context": "Workspace && !Terminal",
+    "bindings": {
+      "ctrl-n": "workspace::NewFile",
+      "ctrl-alt-r": [
+        "task::Rerun",
+        {
+          "reevaluate_context": false
+        }
+      ]
+    }
+  },
+  {
+    "context": "ThreadsSidebar",
+    "bindings": {
+      "f3": "agents_sidebar::ToggleThreadHistory",
+      "ctrl-shift-backspace": "agent::RemoveSelectedThread"
+    }
+  },
+  {
+    "context": "Editor && edit_prediction",
+    "bindings": {
+      "alt-shift-right": "editor::AcceptNextWordEditPrediction",
+      "alt-shift-pagedown": "editor::AcceptNextLineEditPrediction"
+    }
+  },
+  {
+    "context": "InlineAssistant > Editor",
+    "bindings": {
+      "ctrl-alt-/": "agent::ToggleModelSelector",
+      "ctrl-shift-enter": "inline_assistant::ThumbsUpResult",
+      "ctrl-shift-backspace": "inline_assistant::ThumbsDownResult"
+    }
+  },
+  {
+    "context": "OutlinePanel && not_editing",
+    "bindings": {
+      "ctrl-alt-c": "workspace::CopyPath"
+    }
+  },
+  {
+    "context": "ProjectPanel",
+    "bindings": {
+      "home": "project_panel::CollapseAllEntries",
+      "end": "project_panel::ExpandAllEntries",
+      "ctrl-d": "project_panel::Duplicate",
+      "ctrl-alt-c": "workspace::CopyPath",
+      "ctrl-alt-shift-backspace": [
+        "project_panel::Trash",
+        {
+          "skip_prompt": true
+        }
+      ],
+      "ctrl-alt-shift-delete": [
+        "project_panel::Delete",
+        {
+          "skip_prompt": false
+        }
+      ],
+      "ctrl-alt-backspace": [
+        "project_panel::Delete",
+        {
+          "skip_prompt": false
+        }
+      ]
+    }
+  },
+  {
+    "context": "VariableList",
+    "bindings": {
+      "ctrl-insert": "variable_list::CopyVariableValue"
+    }
+  },
+  {
+    "context": "GitPanel && ChangesList && !GitBranchSelector && !GitRepositorySelector",
+    "bindings": {
+      "ctrl-home": "git_panel::FirstEntry",
+      "ctrl-end": "git_panel::LastEntry",
+      "ctrl-y": "git::StageFile",
+      "ctrl-shift-y": "git::UnstageFile",
+      "alt-down": "git_panel::FocusEditor",
+      "ctrl-alt-shift-backspace": [
+        "git::RestoreFile",
+        {
+          "skip_prompt": true
+        }
+      ],
+      "ctrl-alt-shift-delete": [
+        "git::RestoreFile",
+        {
+          "skip_prompt": true
+        }
+      ]
+    }
+  },
+  {
+    "context": "GitDiff > Editor",
+    "bindings": {
+      "ctrl-alt-z": "git::RestoreAndNext"
+    }
+  },
+  {
+    "context": "Picker > Editor",
+    "bindings": {
+      "ctrl-alt-enter": [
+        "picker::ConfirmInput",
+        {
+          "secondary": true
+        }
+      ]
+    }
+  },
+  {
+    "context": "Terminal",
+    "bindings": {
+      "ctrl-f": "buffer_search::Deploy",
+      "ctrl-a": "editor::SelectAll",
+      "ctrl-k": "terminal::Clear",
+      "ctrl-n": "workspace::NewTerminal",
+      "ctrl-alt-shift-backspace": [
+        "terminal::SendKeystroke",
+        "ctrl-u"
+      ],
+      "ctrl-delete": [
+        "terminal::SendText",
+        "\u001bd"
+      ],
+      "ctrl-alt-shift-delete": [
+        "terminal::SendKeystroke",
+        "ctrl-k"
+      ],
+      "end": [
+        "terminal::SendKeystroke",
+        "ctrl-e"
+      ],
+      "home": [
+        "terminal::SendKeystroke",
+        "ctrl-a"
+      ],
+      "ctrl-left": [
+        "terminal::SendText",
+        "\u001bb"
+      ],
+      "ctrl-right": [
+        "terminal::SendText",
+        "\u001bf"
+      ],
+      "ctrl-home": "terminal::ScrollPageUp",
+      "ctrl-end": "terminal::ScrollPageDown",
+      "ctrl-d": "pane::SplitRight",
+      "ctrl-insert": "terminal::Copy",
+      "shift-insert": "terminal::Paste"
+    }
+  },
+  {
+    "context": "KeymapEditor",
+    "bindings": {
+      "ctrl-alt-c": "keymap_editor::ToggleConflictFilter",
+      "ctrl-insert": "keymap_editor::CopyAction"
+    }
+  },
+  {
+    "context": "EditPredictionContext > Editor",
+    "bindings": {
+      "ctrl-left": "dev::EditPredictionContextGoBack",
+      "ctrl-right": "dev::EditPredictionContextGoForward"
+    }
+  },
+  {
+    "context": "RunModal",
+    "bindings": {
+      "ctrl-1": "new_process_modal::ActivateTaskTab",
+      "ctrl-2": "new_process_modal::ActivateDebugTab",
+      "ctrl-3": "new_process_modal::ActivateAttachTab",
+      "ctrl-4": "new_process_modal::ActivateLaunchTab"
+    }
+  },
+  {
+    "context": "GitPicker",
+    "bindings": {
+      "ctrl-1": "git_picker::ActivateBranchesTab",
+      "ctrl-2": "git_picker::ActivateStashTab"
+    }
+  },
+  {
+    "context": "NotebookEditor",
+    "bindings": {
+      "ctrl-insert": "notebook::InterruptKernel"
+    }
+  }
+]

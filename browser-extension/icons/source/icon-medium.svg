@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1c1d2b"/>
+      <stop offset="1" stop-color="#0e0f16"/>
+    </linearGradient>
+    <linearGradient id="key" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#22d3ee"/>
+      <stop offset=".55" stop-color="#6366f1"/>
+      <stop offset="1" stop-color="#c026d3"/>
+    </linearGradient>
+    <linearGradient id="edge" gradientUnits="userSpaceOnUse" x1="50" y1="8" x2="120" y2="72">
+      <stop offset="0" stop-color="#22d3ee"/>
+      <stop offset="1" stop-color="#c026d3"/>
+    </linearGradient>
+    <linearGradient id="word" gradientUnits="userSpaceOnUse" x1="78" y1="0" x2="122" y2="0">
+      <stop offset="0" stop-color="#67e8f9"/>
+      <stop offset="1" stop-color="#e879f9"/>
+    </linearGradient>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="3"/>
+    </filter>
+  </defs>
+  <rect x="2" y="2" width="124" height="124" rx="32" fill="url(#bg)"/>
+
+  <!-- back layer: the Command key keyd gives you -->
+  <rect x="50" y="8" width="70" height="64" rx="18" fill="none" stroke="url(#edge)" stroke-width="4" opacity=".5" filter="url(#glow)"/>
+  <rect x="50" y="8" width="70" height="64" rx="18" fill="#22d3ee" fill-opacity=".05" stroke="url(#edge)" stroke-width="3" opacity=".9"/>
+  <g transform="translate(58.6 13.6) scale(2.2)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M15 6v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3" stroke="url(#edge)" stroke-width="2.6" opacity=".55" filter="url(#glow)" transform="scale(1)"/>
+    <path d="M15 6v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3" stroke="#a5f3fc" stroke-width="2.3"/>
+  </g>
+
+  <!-- front layer: the key you press -->
+  <rect x="8" y="58" width="66" height="62" rx="18" fill="url(#key)"/>
+  <rect x="8" y="58" width="66" height="31" rx="18" fill="#fff" opacity=".10"/>
+  <g fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+    <polyline points="29,77 19,89 29,101"/>
+    <polyline points="53,77 63,89 53,101"/>
+  </g>
+  <line x1="41" y1="76" x2="41" y2="102" stroke="#fff" stroke-width="4.5" stroke-linecap="round" opacity=".9"/>
+
+  <!-- signature -->
+  <text id="label" x="121" y="113" text-anchor="end" font-family="Inter, DejaVu Sans, sans-serif" font-size="17" font-weight="700" letter-spacing=".3" fill="url(#word)">keyd</text>
+</svg>
