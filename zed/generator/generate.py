@@ -1,118 +1,300 @@
-import json, re
-from collections import defaultdict, OrderedDict
-from parse import load
-mac=load('default-macos.json'); lin=load('default-linux.json')
+#!/usr/bin/env python3
+"""Write zed/keymap.json, which makes Zed on Linux use Mac Zed's shortcuts.
 
-ORDER=['ctrl','alt','shift']
-def split(stroke):
-    if stroke.endswith('--'): return set(stroke[:-2].split('-'))-{''}, '-'
-    p=stroke.split('-'); return set(p[:-1])-{''}, p[-1]
-def fmt(mods,key): return '-'.join([m for m in ORDER if m in mods]+[key])
+In Zed, keyd sends the Mac modifiers as (see the Zed section of keyd/default.conf):
 
-# GNOME grabs these before Zed sees them (from gsettings on this machine).
-GNOME = {'ctrl-alt-up','ctrl-alt-down','ctrl-alt-left','ctrl-alt-right','ctrl-alt-shift-up',
- 'ctrl-alt-shift-down','ctrl-alt-shift-left','ctrl-alt-shift-right','ctrl-alt-t','ctrl-alt-d',
- 'ctrl-alt-delete','ctrl-alt-tab','ctrl-alt-escape','ctrl-alt-shift-r','alt-tab','alt-shift-tab',
- 'alt-escape','alt-shift-escape','alt-space','alt-f1','alt-f2','alt-f4','alt-f6','alt-f7','alt-f8','alt-f10'}
-GNOME |= {f'ctrl-alt-f{i}' for i in range(1,13)}
+    ⌘ (Alt)    -> Ctrl
+    ⌥ (Super)  -> Alt
+    ⌃ (Ctrl)   -> Ctrl+Super
+    Shift      -> Shift
 
-# keyd names for keys we route in the Zed rule
-KEYD = {"'":'apostrophe',',':'comma','.':'dot','/':'slash',';':'semicolon','[':'leftbrace',']':'rightbrace'}
-def kd(k): return KEYD.get(k,k)
+plus a few keys keyd remaps on purpose (⌘ ← is Home, ⌘ ⌥ ← is Ctrl+Shift+Tab, ...).
 
-keyd_rules = OrderedDict()   # "layer.key" -> output, added to [dev-zed-zed*]
-SKIP='SKIP'
+For every binding in Zed's macOS keymap, this script works out the keystroke
+Zed receives on Linux by reading the keyd config. Where Zed's Linux keymap does
+something else with that keystroke, it adds a binding for the Mac action. Then it
+adds the terminal rules (add_terminal_rules).
 
-def translate(stroke):
-    """Linux keystroke Zed receives for a Mac combo, given keyd + the Zed rule."""
-    mods,key=split(stroke)
-    cmd,opt,ctrl,sh='cmd' in mods,'alt' in mods,'ctrl' in mods,'shift' in mods
-    if 'fn' in mods: return SKIP
-    S={'shift'} if sh else set()
-    if ctrl and not cmd: return SKIP            # real-Ctrl Mac bindings: Ctrl is ⌘'s on Linux
-    if cmd and ctrl:                            # ⌘+Ctrl: only syntax-node selection
-        if opt or sh: return SKIP
-        m={'left':'alt-shift-left','right':'alt-shift-right','up':'alt-shift-pageup','down':'alt-shift-pagedown'}
-        if key in m:
-            keyd_rules[f'cmd+control.{key}']={'left':'A-S-left','right':'A-S-right','up':'A-S-pageup','down':'A-S-pagedown'}[key]
-            return m[key]
-        return SKIP
-    if cmd and opt:
-        if key=='left': return SKIP if sh else 'ctrl-pageup'
-        if key=='right': return SKIP if sh else 'ctrl-pagedown'
-        if key in ('up','down'):
-            if sh: return SKIP
-            keyd_rules[f'cmd+opt.{key}']=f'C-S-{key}'; return f'ctrl-shift-{key}'
-        out=fmt({'ctrl','alt'}|S,key)
-        if out in GNOME:
-            alt=fmt({'ctrl','alt','shift'},key)
-            if sh or alt in GNOME: return SKIP
-            keyd_rules[f'cmd+opt.{kd(key)}']=f'C-A-S-{kd(key)}'; return alt
-        keyd_rules[f'cmd+opt.{kd(key)}']=f'C-A-{kd(key)}'
-        return out
-    if cmd:
-        if sh:
-            if key in ('tab','3','4','5','r'): return SKIP
-            if key in ('[','{'): return 'ctrl-pageup'
-            if key in (']','}'): return 'ctrl-pagedown'
-            if key=='g': return 'shift-f3'
-        if key=='{': return 'ctrl-pageup'
-        if key=='}': return 'ctrl-pagedown'
-        if not sh:
-            if key=='g': return 'f3'
-            if key=='c': return 'ctrl-insert'
-            if key=='v': return 'shift-insert'
-            if key=='q': return 'ctrl-q'
-        if key in ('space','tab','`','h','m'): return SKIP
-        if key=='left': return fmt(S,'home')
-        if key=='right': return fmt(S,'end')
-        if key=='up': return fmt({'ctrl'}|S,'home')
-        if key=='down': return fmt({'ctrl'}|S,'end')
-        if key=='delete' and not sh:
-            keyd_rules['cmd.delete']='C-A-S-delete'; return 'ctrl-alt-shift-delete'
-        if key=='backspace':
-            if sh: return fmt({'ctrl','shift'},'backspace')
-            keyd_rules['cmd.backspace']='C-A-S-backspace'; return 'ctrl-alt-shift-backspace'
-        return fmt({'ctrl'}|S,key)
-    if opt:
-        m={'left':('ctrl','left'),'right':('ctrl','right'),'backspace':('ctrl','backspace'),'delete':('ctrl','delete'),'up':('alt','up'),'down':('alt','down')}
-        if key in m: return fmt(S|{m[key][0]},m[key][1])
-        if key in ('a','l','s'): return SKIP      # opt layer keeps GNOME Super shortcuts
-        out=fmt({'alt'}|S,key)
-        if out in GNOME: return SKIP
-        keyd_rules[f'opt.{kd(key)}']=f'A-{kd(key)}'
-        return out
-    return fmt(S,key)
+Usage (see the README): put default-macos.json and default-linux.json for your
+Zed version in this folder, then run  python3 generate.py
+Tests: python3 -m unittest  (in this folder)
+"""
+import json
+import re
+from pathlib import Path
+from typing import cast
 
-def norm(k):
-    return ' '.join(fmt(*split(s)) for s in k.split(' '))
-L={}
-for b in lin:
-    for k,a in b.get('bindings',{}).items(): L[(b.get('context',''),norm(k))]=a
+HERE = Path(__file__).parent
+KEYD_MAIN = HERE / '../../keyd/default.conf'
+KEYD_APPS = HERE / '../../keyd/app.conf'
+ZED_SECTION = '[dev-zed-zed*]'
+MAC_KEYMAP = HERE / 'default-macos.json'
+LINUX_KEYMAP = HERE / 'default-linux.json'
+OUTPUT = HERE / '../keymap.json'
 
-over=defaultdict(OrderedDict); src={}; clashes=[]; skipped=0
-for b in mac:
-    ctx=b.get('context','')
-    for k,a in b.get('bindings',{}).items():
-        tr=[translate(s) for s in k.split(' ')]
-        if SKIP in tr: skipped+=1; continue
-        lk=' '.join(tr)
-        if any(t in GNOME for t in tr): skipped+=1; continue
-        if L.get((ctx,lk),'<none>')==a and (ctx,lk) not in src: continue
-        if (ctx,lk) in src and over[ctx].get(lk)!=a:
-            prev=src[(ctx,lk)]
-            # prefer a plain ⌘ binding over a composite one
-            if 'alt' in prev or 'ctrl' in prev: pass
-            else: clashes.append((ctx,lk,prev,k)); continue
-        over[ctx][lk]=a; src[(ctx,lk)]=k
+# A Zed action: "name", ["name", arguments] or null.
+type Action = str | list[object] | None
+# Bindings from one keymap file: (context, keys) -> action.
+type Bindings = dict[tuple[str, str], Action]
+# The keymap we write: context -> {keys: action}.
+type Keymap = dict[str, dict[str, Action]]
 
-# Terminal: ⌘+C/V arrive as Ctrl+Insert / Shift+Insert (keyd), make them copy/paste
-over['Terminal'].setdefault('ctrl-insert','terminal::Copy')
-over['Terminal'].setdefault('shift-insert','terminal::Paste')
+# The physical key behind each Mac modifier (Alt is ⌘, Super is ⌥).
+MAC_MODIFIER_KEYS = {'cmd': 'leftalt', 'alt': 'leftmeta', 'ctrl': 'leftcontrol', 'shift': 'leftshift'}
 
-blocks=[{'context':c,'bindings':dict(v)} for c,v in over.items() if v]
-json.dump(blocks,open('keymap.generated.json','w'),indent=2,ensure_ascii=False)
-json.dump(keyd_rules,open('keyd_rules.json','w'),indent=1)
-print('overrides:',sum(len(b['bindings']) for b in blocks),'in',len(blocks),'contexts; skipped',skipped)
-print('keyd rules:',len(keyd_rules)); print('clashes:',len(clashes))
-for c in clashes: print('  ',c)
+# Keystrokes GNOME takes before Zed sees them (GNOME 46 defaults).
+GNOME_GRABS = {
+    'ctrl-alt-t', 'ctrl-alt-d', 'ctrl-alt-delete', 'ctrl-alt-tab', 'ctrl-alt-escape',
+    'ctrl-alt-up', 'ctrl-alt-down', 'ctrl-alt-left', 'ctrl-alt-right',
+    'ctrl-alt-shift-left', 'ctrl-alt-shift-right', 'ctrl-alt-shift-r',
+    'alt-tab', 'alt-shift-tab', 'alt-`', 'alt-~', 'alt-escape', 'alt-space',
+    'alt-f1', 'alt-f2', 'alt-f4', 'alt-f7', 'alt-f8', 'alt-f10',
+    *(f'ctrl-alt-f{i}' for i in range(1, 13)),
+}
+
+
+# --- Key names --------------------------------------------------------------
+
+# Zed writes punctuation as the character, keyd uses names.
+ZED_TO_KEYD = {'`': 'grave', '-': 'minus', '=': 'equal', '[': 'leftbrace', ']': 'rightbrace',
+               '\\': 'backslash', ';': 'semicolon', "'": 'apostrophe', ',': 'comma',
+               '.': 'dot', '/': 'slash', 'escape': 'esc'}
+KEYD_TO_ZED = {v: k for k, v in ZED_TO_KEYD.items()}
+# Zed writes Shift+punctuation as the shifted character ("cmd-{" is ⌘ ⇧ [).
+SHIFTED = {'~': '`', '_': '-', '+': '=', '{': '[', '}': ']', '|': '\\', ':': ';', '"': "'",
+           '<': ',', '>': '.', '?': '/', '!': '1', '@': '2', '#': '3', '$': '4', '%': '5',
+           '^': '6', '&': '7', '*': '8', '(': '9', ')': '0'}
+UNSHIFTED = {v: k for k, v in SHIFTED.items()}
+KEYD_MODIFIERS = {'C': 'ctrl', 'M': 'super', 'A': 'alt', 'S': 'shift'}
+ZED_MODIFIER_ORDER = ['ctrl', 'super', 'alt', 'shift']
+
+
+def parse_zed_keystroke(stroke: str) -> tuple[set[str], str]:
+    """'cmd-shift-[' -> ({'cmd', 'shift'}, '['); shifted characters become shift + key."""
+    if stroke.endswith('--'):
+        modifiers, key = stroke[:-2].split('-'), '-'
+    else:
+        *modifiers, key = stroke.split('-')
+    modifier_set = set(modifiers) - {''}
+    if key in SHIFTED:
+        modifier_set.add('shift')
+        key = SHIFTED[key]
+    return modifier_set, key
+
+
+def format_zed_keystroke(modifiers: set[str], key: str) -> str:
+    """Linux Zed style: ordered modifiers, and Shift+punctuation as the shifted character."""
+    if 'shift' in modifiers and key in UNSHIFTED:
+        modifiers = modifiers - {'shift'}
+        key = UNSHIFTED[key]
+    return '-'.join([m for m in ZED_MODIFIER_ORDER if m in modifiers] + [key])
+
+
+def normalize(keys: str) -> str:
+    """Bring a Linux keymap entry like 'ctrl-shift-/' into format_zed_keystroke's form."""
+    return ' '.join(format_zed_keystroke(*parse_zed_keystroke(s)) for s in keys.split(' '))
+
+
+# --- keyd ------------------------------------------------------------------
+
+class Keyd:
+    """Just enough of keyd to answer: which keystroke does this key combination send?
+
+    keyd's rules (man keyd, "Layers" and "Composite Layers"):
+    - Holding a modifier key activates its layer, e.g. Alt -> [cmd:C].
+    - A key bound in an active layer sends its binding plus the modifiers of the
+      *other* active layers. A key bound in a composite layer such as [cmd+zopt]
+      sends its binding plus the modifiers of the active layers outside it.
+    - An unbound key sends itself plus the modifiers of all active layers.
+    """
+
+    def __init__(self, main_config: str, app_config: str = '', app_section: str = ''):
+        """Takes the text of default.conf, and optionally of app.conf plus the
+        section whose rules to apply on top (e.g. '[dev-zed-zed*]')."""
+        self.modifiers: dict[str, set[str]] = {
+            'shift': {'shift'}, 'control': {'ctrl'}, 'alt': {'alt'}, 'meta': {'super'}}
+        self.bindings: dict[str, dict[str, str]] = {'main': {}}
+        self._read_main(main_config)
+        if app_section:
+            self._read_app_rules(app_config, app_section)
+
+    @classmethod
+    def from_repo(cls) -> 'Keyd':
+        return cls(KEYD_MAIN.read_text(), KEYD_APPS.read_text(), ZED_SECTION)
+
+    def _read_main(self, text: str) -> None:
+        layer = ''
+        for line in text.splitlines():
+            line = line.strip()
+            if not line or line.startswith('#'):
+                continue
+            header = re.fullmatch(r'\[([^\]:]+)(?::([A-Z-]+))?\]', line)
+            if header:
+                layer, mods = header.group(1), header.group(2)
+                if mods:
+                    self.modifiers[layer] = {KEYD_MODIFIERS[m] for m in mods.split('-')}
+                _ = self.bindings.setdefault(layer, {})
+            elif layer != 'ids':
+                key, value = (part.strip() for part in line.split('=', 1))
+                self.bindings[layer][key] = value
+
+    def _read_app_rules(self, text: str, section: str) -> None:
+        """Apply one app's rules from app.conf, e.g. 'cmd.q = C-q', on top."""
+        for line in text.split(section, 1)[1].splitlines():
+            line = line.strip()
+            if line.startswith('['):
+                break
+            if line and not line.startswith('#'):
+                target, value = (part.strip() for part in line.split('=', 1))
+                layer, key = target.split('.', 1)
+                self.bindings.setdefault(layer, {})[key] = value
+
+    def layer_of(self, physical_key: str) -> str:
+        """The layer a modifier key activates, e.g. 'leftalt' -> 'cmd'."""
+        match = re.fullmatch(r'layer\((\w+)\)', self.bindings['main'].get(physical_key, ''))
+        if match:
+            return match.group(1)
+        return {'leftshift': 'shift', 'leftcontrol': 'control', 'leftalt': 'alt', 'leftmeta': 'meta'}[physical_key]
+
+    def press(self, layers: list[str], key: str) -> tuple[set[str], str] | None:
+        """Modifiers and key sent for `key` with these layers active, or None for a
+        binding that isn't a plain keystroke (macros, app switcher, ...)."""
+        composites = [name for name in self.bindings if '+' in name and set(name.split('+')) <= set(layers)]
+        candidates = sorted(composites, key=lambda name: -len(name.split('+'))) + layers
+        for name in candidates:
+            binding = self.bindings.get(name, {}).get(key)
+            if binding is not None:
+                others = set(layers) - set(name.split('+'))
+                return self._keystroke(binding, others)
+        return set[str]().union(*(self.modifiers.get(layer, set[str]()) for layer in layers)), key
+
+    def _keystroke(self, binding: str, other_layers: set[str]) -> tuple[set[str], str] | None:
+        if '(' in binding:
+            return None
+        *mods, key = binding.split('-')
+        modifiers = {KEYD_MODIFIERS[m] for m in mods}
+        for layer in other_layers:
+            modifiers |= self.modifiers.get(layer, set())
+        return modifiers, key
+
+
+def linux_keystroke(keyd: Keyd, mac_stroke: str) -> str | None:
+    """The keystroke Linux Zed receives for a Mac keystroke, or None if it never
+    reaches Zed (keyd uses the combination for something else, or GNOME takes it)."""
+    mac_modifiers, key = parse_zed_keystroke(mac_stroke)
+    if mac_modifiers - set(MAC_MODIFIER_KEYS):  # fn-...
+        return None
+    layers = [keyd.layer_of(MAC_MODIFIER_KEYS[m]) for m in ('shift', 'ctrl', 'alt', 'cmd') if m in mac_modifiers]
+    sent = keyd.press(layers, ZED_TO_KEYD.get(key, key))
+    if sent is None:
+        return None
+    modifiers, keyd_key = sent
+    if 'super' in modifiers and 'ctrl' not in modifiers:
+        return None  # keyd only sends Super without Ctrl for GNOME shortcuts (snap window, ...)
+    stroke = format_zed_keystroke(modifiers, KEYD_TO_ZED.get(keyd_key, keyd_key))
+    return None if stroke in GNOME_GRABS else stroke
+
+
+# --- Zed keymaps -----------------------------------------------------------
+
+def load_keymap(path: Path, normalize_keys: bool = False) -> Bindings:
+    """Read one of Zed's keymaps (JSON with // comments and trailing commas).
+    Later entries win, like in Zed."""
+    text = path.read_text()
+    text = re.sub(r'("(?:\\.|[^"\\])*")|//[^\n]*', lambda m: m.group(1) or '', text)
+    text = re.sub(r',(\s*[}\]])', r'\1', text)
+    blocks = cast(list[dict[str, object]], json.loads(text))
+    table: Bindings = {}
+    for block in blocks:
+        context = str(block.get('context', ''))
+        bindings = cast(dict[str, Action], block.get('bindings', {}))
+        for keys, action in bindings.items():
+            table[(context, normalize(keys) if normalize_keys else keys)] = action
+    return table
+
+
+def build_keymap(keyd: Keyd, mac: Bindings, linux: Bindings) -> tuple[Keymap, list[str]]:
+    """The keymap to write, and the Mac bindings skipped because their keys never reach Zed."""
+    # Translate every Mac binding. When two Mac shortcuts arrive as the same Linux
+    # keystroke (⌃ X and ⌘ ⌃ X both send Ctrl+Super+X), keep the one with fewer
+    # modifiers; on a tie, the one Zed lists first (⌘ ↑ over ⌘ Home: both send Ctrl+Home).
+    chosen: dict[tuple[str, str], tuple[int, Action]] = {}
+    skipped: list[str] = []
+    for (context, mac_keys), action in mac.items():
+        strokes: list[str] = []
+        for mac_stroke in mac_keys.split(' '):
+            stroke = linux_keystroke(keyd, mac_stroke)
+            if stroke is None:
+                break
+            strokes.append(stroke)
+        else:
+            rank = sum(len(parse_zed_keystroke(s)[0]) for s in mac_keys.split(' '))
+            slot = (context, ' '.join(strokes))
+            if slot not in chosen or rank < chosen[slot][0]:
+                chosen[slot] = (rank, action)
+            continue
+        skipped.append(mac_keys)
+
+    keymap: Keymap = {}
+    for (context, keys), (_, action) in chosen.items():
+        if linux.get((context, keys), '<unbound>') != action:
+            keymap.setdefault(context, {})[keys] = action
+
+    # Linux Zed binds Ctrl+G to "go to line" inside the editor, which hides Mac's
+    # ⌘ G (next match, bound on the pane). Mac's go to line is ⌃ G, already bound.
+    keymap.setdefault('Editor && mode == full', {})['ctrl-g'] = 'search::SelectNextMatch'
+
+    add_terminal_rules(keymap.setdefault('Terminal', {}), mac, linux)
+    return keymap, skipped
+
+
+def add_terminal_rules(terminal: dict[str, Action], mac: Bindings, linux: Bindings) -> None:
+    """Zed's terminal panel works like GNOME Terminal: ⌘ for terminal commands,
+    real Ctrl for the shell."""
+    # Real Ctrl+letter goes to the shell.
+    for letter in 'abcdefghijklmnopqrstuvwxyz':
+        terminal[f'ctrl-super-{letter}'] = ['terminal::SendKeystroke', f'ctrl-{letter}']
+
+    # Linux Zed's terminal sends some Ctrl keys to the shell (ctrl-w, ctrl-q, ...).
+    # Here those are ⌘ keys, so run what Mac Zed runs for them (⌘ W closes, ⌘ Q quits).
+    for (context, keys), action in linux.items():
+        forwards_ctrl_key = keys.startswith('ctrl-') and action == ['terminal::SendKeystroke', keys]
+        if context == 'Terminal' and forwards_ctrl_key and keys not in terminal:
+            for outer in ('Terminal', 'Pane', 'Workspace', ''):
+                mac_action = mac.get((outer, keys.replace('ctrl-', 'cmd-')))
+                if mac_action:
+                    terminal[keys] = mac_action
+                    break
+
+    # GNOME Terminal habits Mac Zed doesn't have: ⌘ T new tab, ⌘ 1..9 go to tab N.
+    terminal['ctrl-t'] = 'workspace::NewTerminal'
+    for n in range(1, 10):
+        terminal[f'ctrl-{n}'] = ['pane::ActivateItem', n - 1]
+
+
+HEADER = """\
+// Mac Zed's shortcuts for Zed on Linux. Generated by zed/generator/generate.py from
+// Zed's own macOS and Linux keymaps; edit the generator, not this file.
+//
+// keyd sends the Mac modifiers to Zed as:
+//   ⌘ -> ctrl     ⌥ -> alt     ⌃ -> ctrl-super     (so "ctrl-super-d" means ⌃ D)
+// Zed's Linux keymap already handles most shortcuts the Mac way; this file only lists
+// the ones where it differs. In the terminal, ⌘ works like in GNOME Terminal
+// (⌘ T, ⌘ W, ⌘ C, ⌘ V, ⌘ K, ⌘ 1-9) and real Ctrl goes to the shell.
+"""
+
+
+def to_json(keymap: Keymap) -> str:
+    blocks = [{'context': context, 'bindings': bindings} for context, bindings in keymap.items() if bindings]
+    return HEADER + json.dumps(blocks, indent=2, ensure_ascii=False) + '\n'
+
+
+def main() -> None:
+    keymap, skipped = build_keymap(Keyd.from_repo(), load_keymap(MAC_KEYMAP), load_keymap(LINUX_KEYMAP, normalize_keys=True))
+    _ = OUTPUT.write_text(to_json(keymap))
+    print(f'{OUTPUT.resolve()}: {sum(map(len, keymap.values()))} bindings in {len(keymap)} contexts')
+    print(f'{len(skipped)} Mac bindings skipped: keyd or GNOME use their keys')
+
+
+if __name__ == '__main__':
+    main()

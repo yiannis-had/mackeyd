@@ -27,6 +27,20 @@ mkdir -p ~/.config/keyd
 backup ~/.config/keyd/app.conf
 install -m 644 "$HERE/keyd/app.conf" ~/.config/keyd/app.conf
 
+echo "==> GNOME: free Ctrl+Super for Zed"
+# In Zed, keyd sends real Ctrl as Ctrl+Super (see keyd/app.conf). Drop GNOME's
+# Ctrl+Super shortcuts so they don't swallow those keys (Ctrl+D, Ctrl+1..9).
+# Physical Super is the Opt layer, so these were unreachable anyway.
+gsettings set org.gnome.desktop.wm.keybindings show-desktop "['<Primary><Alt>d', '<Super>d']"
+for i in 1 2 3 4 5 6 7 8 9; do
+  gsettings set org.gnome.shell.keybindings open-new-window-application-$i "[]"
+done
+if gsettings list-keys org.gnome.shell.extensions.dash-to-dock >/dev/null 2>&1; then
+  for i in 1 2 3 4 5 6 7 8 9 10; do
+    gsettings set org.gnome.shell.extensions.dash-to-dock app-ctrl-hotkey-$i "[]"
+  done
+fi
+
 echo "==> Zed keymap"
 mkdir -p ~/.config/zed
 backup ~/.config/zed/keymap.json
