@@ -1,4 +1,4 @@
-# mac-keys
+# mackeyd
 
 macOS keyboard behaviour on Debian/Ubuntu + GNOME, built on [keyd](https://github.com/rvaiya/keyd).
 
@@ -11,7 +11,7 @@ macOS keyboard behaviour on Debian/Ubuntu + GNOME, built on [keyd](https://githu
 ## Install (Debian 13 / GNOME)
 
 ```sh
-git clone git@github.com:yiannis-had/mac-keys.git && bash mac-keys/install.sh
+git clone git@github.com:yiannis-had/mackeyd.git && bash mackeyd/install.sh
 ```
 
 Then log out and back in. The script can be re-run safely; it backs up anything it replaces as `*.bak-<timestamp>`. It:
