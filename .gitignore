@@ -1,6 +1,4 @@
 browser-extension/dist/
 *.bak-*
 zed/generator/default-*.json
-zed/generator/keymap.*.json
-zed/generator/keyd_rules*.json
 __pycache__/
