@@ -1,6 +1,6 @@
 # mackeyd
 
-macOS keyboard behaviour on Debian/Ubuntu + GNOME, built on [keyd](https://github.com/rvaiya/keyd).
+macOS keyboard behaviour on Debian 13 + GNOME, built on [keyd](https://github.com/rvaiya/keyd).
 
 | Physical key | Acts as | How |
 |---|---|---|
@@ -8,44 +8,48 @@ macOS keyboard behaviour on Debian/Ubuntu + GNOME, built on [keyd](https://githu
 | Super / Windows | ⌥ Option | keyd layer `opt`, sends no modifier unless mapped |
 | Ctrl | Ctrl | unchanged |
 
-## Install (Debian 13 / GNOME)
+## Install (Debian 13 + GNOME)
 
 ```sh
 git clone git@github.com:yiannis-had/mackeyd.git && bash mackeyd/install.sh
 ```
 
-Then log out and back in. The script can be re-run safely; it backs up anything it replaces as `*.bak-<timestamp>`. It:
+Then log out and back in. The script can be re-run safely, it backs up anything it replaces as `*.bak-<timestamp>`. It:
 
 1. installs `keyd` and `keyd-application-mapper` from apt,
 2. installs `keyd/default.conf` to `/etc/keyd/` and `keyd/app.conf` to `~/.config/keyd/`,
-3. installs `zed/keymap.json` to `~/.config/zed/`,
+3. generates `zed/keymap.json` and installs to `~/.config/zed/`,
 4. builds the browser extension,
-5. installs the patched GNOME extension (see below) and enables it.
+5. installs the patched GNOME extension and enables it.
 
 ### Browser extension
+
+keyd can't tell whether a text field is focused, so the browser extension maps `⌘+Left/Right` to Back/Forward in pages and line start/end in text fields.
 
 - **Chrome:** `chrome://extensions` → Developer mode → *Load unpacked* → `browser-extension/dist/chrome`.
 - **Firefox:** `about:addons` → gear → *Install Add-on From File* → `browser-extension/dist/mac-nav.xpi`. The add-on is unsigned:
   - **Firefox ESR** (Debian's default `firefox-esr`), **Developer Edition** and **Nightly**: set `xpinstall.signatures.required` to `false` in `about:config` first.
   - **Regular Firefox** only installs Mozilla-signed add-ons. Sign it for free as an unlisted add-on at [addons.mozilla.org](https://addons.mozilla.org/developers/addon/submit/distribution) ("On your own") and install the signed file, or load it until the next restart via `about:debugging` → This Firefox → *Load Temporary Add-on*.
 
+### GNOME extension
+
+keyd's GNOME extension tracks the focused window and launches `keyd-application-mapper` so per-app mappings work. This repo patches the upstream extension to support GNOME 47–49 and disconnect its focus handler on disable (the original left a duplicate handler after each lock/unlock). You can verify it works with `gnome-extensions info keyd` → `State: ACTIVE`.
+
 ## Layout
 
 ```
-keyd/default.conf        global layers: ⌘, ⌥, and composites (⌘⇧, ⌘⌥, ⌃⌘, ⌃⌥)
-keyd/app.conf            per-app rules (Terminal, Chrome, Firefox, Slack, Spotify, Files, Zed)
-zed/keymap.json          Mac Zed's shortcuts for the keys keyd sends (generated)
-zed/generator/           generate.py, which writes zed/keymap.json
 browser-extension/       ⌘+Arrow Back/Forward (keyd): Chrome and Firefox
 gnome-extension/         keyd's window-tracking extension, patched for GNOME 47–49
 install.sh               Debian installer
+keyd/app.conf            per-app rules (Terminal, Chrome, Firefox, Slack, Spotify, Files, Zed)
+keyd/default.conf        global layers: ⌘, ⌥, and composites (⌘⇧, ⌘⌥, ⌃⌘, ⌃⌥)
+zed/generator/           generate.py, which writes zed/keymap.json
+zed/keymap.json          Mac Zed's shortcuts for the keys keyd sends (generated)
 ```
 
 ## Notes
 
-**⌘+Left/Right in browsers.** keyd can't see whether a text field has focus. In browsers it sends ⌘+Left/Right as a Right-Ctrl tap + Home/End; the extension treats that marked Home/End as Back/Forward unless a text field is focused, where it moves the caret. Real Home/End keys are untouched. The toolbar popup shows why the last press did what it did and has per-site overrides (Auto / Always Back/Forward / Off). ⌘+[ / ⌘+] are always Back/Forward, with or without the extension.
-
-**Zed.** Zed has an editor and a terminal in one window, so it needs ⌘, ⌥ and ⌃ to reach it as three different modifiers. While Zed has focus, keyd sends:
+**Zed.** Zed has an editor and a terminal in one window, so it needs ⌘, ⌥, and ⌃ to reach it as three different modifiers. While Zed has focus, keyd sends:
 
 | Mac key | Physical key | Zed receives | in `zed/keymap.json` |
 |---|---|---|---|
@@ -53,7 +57,9 @@ install.sh               Debian installer
 | ⌥ | Super | Alt | `alt-x` |
 | ⌃ | Ctrl | Ctrl+Super | `ctrl-super-x` |
 
-`zed/keymap.json` then gives each Mac shortcut its Mac action, and makes the terminal panel work like GNOME Terminal: ⌘ T new tab, ⌘ W close, ⌘ C / ⌘ V copy and paste, ⌘ K clear, ⌘ 1–9 tab N, and real Ctrl+letter goes to the shell. `install.sh` removes GNOME's few Ctrl+Super shortcuts (show desktop, open app N), which physical Super (⌥) couldn't reach anyway.
+In Zed, keyd uses Ctrl+Super to represent real Ctrl, so `install.sh` disables GNOME’s conflicting shortcuts for Show Desktop and opening a new window of the dock app at position 1–9.
+
+`zed/keymap.json` adds Mac bindings that Zed's Linux defaults lack and makes the terminal panel behave like GNOME Terminal: ⌘ T opens a new tab, ⌘ W closes it, ⌘ C / ⌘ V copy and paste, ⌘ K clears, ⌘ 1–9 selects a terminal, while real Ctrl+letter shortcuts go to the shell.
 
 The keymap is generated by `zed/generator/generate.py` from Zed's own macOS and Linux keymaps. It reads the keyd config to work out what Zed receives for each Mac shortcut, so after changing keyd, just regenerate. After a Zed update:
 
@@ -61,9 +67,7 @@ The keymap is generated by `zed/generator/generate.py` from Zed's own macOS and 
 cd zed/generator
 v=v1.31.0   # your Zed version tag
 for os in macos linux; do curl -fsSLO "https://raw.githubusercontent.com/zed-industries/zed/$v/assets/keymaps/default-$os.json"; done
-python3 -m unittest   # checks the keyd model and the generated keymap
+python3 -m unittest   # tests keyd mappings and the shortcuts the generator should produce
 python3 generate.py   # writes ../keymap.json
 cp ../keymap.json ~/.config/zed/keymap.json
 ```
-
-**GNOME extension.** keyd ships a GNOME extension. The copy here disconnects its focus handler on disable (the original leaked one per lock/unlock). It starts `keyd-application-mapper` itself. Check with `gnome-extensions info keyd` → `State: ACTIVE`.
