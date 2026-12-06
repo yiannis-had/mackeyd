@@ -1,6 +1,6 @@
 const api = globalThis.browser || chrome;
 const $ = id => document.getElementById(id);
-const LABEL = { always: "Always Back/Forward", off: "Off" };
+const LABEL = { always: "Always Back/Forward", off: "Always Home/End" };
 
 function hostOf(url) {
   try { const u = new URL(url); return /^https?:$/.test(u.protocol) ? u.hostname : null; }
@@ -39,9 +39,12 @@ let currentHost = null;
   renderRules();
 
   if (!currentHost) {
-    $("host").textContent = "Browser page";
+    const local = tab && tab.url && tab.url.startsWith("file:");
+    $("host").textContent = local ? "Local file" : "Browser page";
     $("unavailable").hidden = false;
-    $("unavailable").innerHTML = '<p class="muted">Browsers don\'t let extensions run here. Use <b>Alt+[</b> / <b>Alt+]</b> to go back/forward on this page.</p>';
+    $("unavailable").innerHTML = local
+      ? '<p class="muted">Local files always use Auto; per-site settings need a website.</p>'
+      : '<p class="muted">Browsers don\'t let extensions run here. Use <b>⌘ [</b> / <b>⌘ ]</b> to go back/forward on this page.</p>';
     return;
   }
   $("host").textContent = currentHost;
@@ -49,7 +52,7 @@ let currentHost = null;
   const alive = await api.tabs.sendMessage(tab.id, { type: "ping" }, { frameId: 0 }).then(() => true, () => false);
   if (!alive) {
     $("unavailable").hidden = false;
-    $("unavailable").innerHTML = '<p class="warn">Not active in this tab yet (it was opened before the extension was installed or updated).</p>';
+    $("unavailable").innerHTML = '<p class="warn">Not running in this tab. Reload it if it was open before the extension was installed or updated. Some sites (addons.mozilla.org, Chrome Web Store) never allow extensions: use <b>⌘ [</b> / <b>⌘ ]</b> there.</p>';
     const b = document.createElement("button"); b.textContent = "Reload tab";
     b.onclick = () => { api.tabs.reload(tab.id); window.close(); };
     $("unavailable").append(b);
@@ -65,7 +68,7 @@ let currentHost = null;
   const last = await api.runtime.sendMessage({ type: "getLast", tabId: tab.id });
   const box = $("last");
   if (!last) {
-    box.innerHTML = '<span class="muted">No ⌘+Left/Right seen in this tab yet. If you pressed it and this stays empty, keyd isn\'t sending it to this browser: check the browser section of ~/.config/keyd/app.conf.</span>';
+    box.innerHTML = '<span class="muted">No ⌘+Left/Right seen in this tab yet. If you pressed it and this stays empty, keyd isn\'t sending it to this browser: check that the keyd GNOME extension is active (<b>gnome-extensions info keyd</b>, log out and back in after installing) and the browser section of ~/.config/keyd/app.conf.</span>';
     return;
   }
   const ago = Math.round((Date.now() - last.time) / 1000);

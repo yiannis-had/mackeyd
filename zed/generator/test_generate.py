@@ -28,6 +28,7 @@ class KeystrokeNames(unittest.TestCase):
 
     def test_minus_key(self):
         self.assertEqual(parse_zed_keystroke('ctrl--'), ({'ctrl'}, '-'))
+        self.assertEqual(parse_zed_keystroke('-'), (set(), '-'))
 
     def test_normalize_orders_modifiers(self):
         self.assertEqual(normalize('shift-ctrl-p'), 'ctrl-shift-p')
@@ -140,6 +141,21 @@ class GeneratedKeymap(unittest.TestCase):
             with self.subTest(letter=letter):
                 self.assertEqual(self.binding('Terminal', f'ctrl-super-{letter}'),
                                  ['terminal::SendKeystroke', f'ctrl-{letter}'])
+
+    def test_real_ctrl_punctuation_goes_to_the_shell(self):
+        for key in ('_', '\\', '[', 'space'):
+            with self.subTest(key=key):
+                self.assertEqual(self.binding('Terminal', f'ctrl-super-{key}'),
+                                 ['terminal::SendKeystroke', f'ctrl-{key}'])
+
+    def test_later_mac_bindings_keep_winning(self):
+        # ⌘ ⌥ Z restores a hunk, except in an agent diff where it rejects the edit:
+        # the agent-diff block must come after the git one, as in Mac Zed.
+        contexts = list(generated_keymap())
+        git, agent = 'Editor && !agent_diff && !AgentPanel', 'Editor && editor_agent_diff'
+        self.assertEqual(self.binding(git, 'ctrl-alt-z'), 'git::Restore')
+        self.assertEqual(self.binding(agent, 'ctrl-alt-z'), 'agent::Reject')
+        self.assertLess(contexts.index(git), contexts.index(agent))
 
     def test_cmd_in_the_terminal_works_like_gnome_terminal(self):
         self.assertEqual(self.binding('Terminal', 'ctrl-c'), 'terminal::Copy')
