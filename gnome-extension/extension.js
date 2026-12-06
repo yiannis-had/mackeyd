@@ -1,7 +1,11 @@
-// keyd's GNOME extension (from /usr/share/keyd/gnome-extension-45), patched:
-//  - declares GNOME 47-49 so Debian 13 (GNOME 48) will load it
-//  - disconnects its focus handler on disable; the original never did, so
-//    every lock/unlock added another duplicate handler
+// keyd 2.5.0's GNOME extension (/usr/share/keyd/gnome-extension-45), patched:
+//  - declares GNOME 47-51 as well, so Debian 13 (GNOME 48) and Ubuntu 26.04
+//    and 26.10 (GNOME 50, 51) load it
+//  - disconnects its signal handlers on disable; the original never did, so
+//    every lock/unlock added duplicates
+//  - system-modal no longer calls global.stage.get_title(), gone in GNOME 47+
+//  - stops only the mapper it started, instead of pkill -f, which also hit any
+//    process mentioning keyd-application-mapper and could race a quick re-enable
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import GLib from 'gi://GLib';
 import Shell from 'gi://Shell';
@@ -54,17 +58,31 @@ export default class KeydExtension extends Extension {
 
 		Main.layoutManager.connectObject(
 			'system-modal-opened', () => {
-				send(`system-modal	${global.stage.get_title()}\n`);
+				send('system-modal	\n');
 			},
 			this
 		);
 
-		GLib.spawn_command_line_async('keyd-application-mapper -d');
+		// In the foreground (no -d), so disable() can stop exactly this process.
+		// The mapper's own lock stops a second copy if one is already running.
+		const launcher = new Gio.SubprocessLauncher({flags: Gio.SubprocessFlags.STDERR_MERGE});
+		launcher.set_stdout_file_path(GLib.get_home_dir() + '/.config/keyd/app.log');
+		launcher.setenv('PYTHONUNBUFFERED', '1', true);
+		try {
+			this._mapper = launcher.spawnv(['keyd-application-mapper']);
+			this._mapper.wait_async(null, () => {});
+		} catch (e) {
+			logError(e, 'keyd: could not start keyd-application-mapper');
+		}
 	}
 
 	disable() {
 		Shell.WindowTracker.get_default().disconnectObject(this);
 		Main.layoutManager.disconnectObject(this);
-		GLib.spawn_command_line_async('pkill -f keyd-application-mapper');
+		if (this._mapper) {
+			this._mapper.force_exit();
+			this._mapper.wait(null); // reaped before a quick re-enable starts a new one
+			this._mapper = null;
+		}
 	}
 }

@@ -16,11 +16,13 @@ something else with that keystroke, it adds a binding for the Mac action. Then i
 adds the terminal rules (add_terminal_rules).
 
 Usage (see the README): put default-macos.json and default-linux.json for your
-Zed version in this folder, then run  python3 generate.py
+Zed version in this folder, then run  python3 generate.py [output]
+(output defaults to ../keymap.json; install.sh passes a temporary file)
 Tests: python3 -m unittest  (in this folder)
 """
 import json
 import re
+import sys
 from pathlib import Path
 from typing import cast
 
@@ -42,13 +44,14 @@ type Keymap = dict[str, dict[str, Action]]
 # The physical key behind each Mac modifier (Alt is ⌘, Super is ⌥).
 MAC_MODIFIER_KEYS = {'cmd': 'leftalt', 'alt': 'leftmeta', 'ctrl': 'leftcontrol', 'shift': 'leftshift'}
 
-# Keystrokes GNOME takes before Zed sees them (GNOME 46 defaults).
+# Keystrokes GNOME takes before Zed sees them.
 GNOME_GRABS = {
     'ctrl-alt-t', 'ctrl-alt-d', 'ctrl-alt-delete', 'ctrl-alt-tab', 'ctrl-alt-escape',
     'ctrl-alt-up', 'ctrl-alt-down', 'ctrl-alt-left', 'ctrl-alt-right',
     'ctrl-alt-shift-left', 'ctrl-alt-shift-right', 'ctrl-alt-shift-r',
     'alt-tab', 'alt-shift-tab', 'alt-`', 'alt-~', 'alt-escape', 'alt-space',
-    'alt-f1', 'alt-f2', 'alt-f4', 'alt-f7', 'alt-f8', 'alt-f10',
+    'alt-f1', 'alt-f2', 'alt-f4', 'alt-f5', 'alt-f6', 'alt-shift-f6', 'alt-f7', 'alt-f8', 'alt-f10',
+    'alt-shift-escape', 'ctrl-alt-shift-escape', 'ctrl-alt-shift-tab', 'ctrl-alt-shift-up', 'ctrl-alt-shift-down',
     *(f'ctrl-alt-f{i}' for i in range(1, 13)),
 }
 
@@ -71,6 +74,8 @@ ZED_MODIFIER_ORDER = ['ctrl', 'super', 'alt', 'shift']
 
 def parse_zed_keystroke(stroke: str) -> tuple[set[str], str]:
     """'cmd-shift-[' -> ({'cmd', 'shift'}, '['); shifted characters become shift + key."""
+    if stroke == '-':
+        return set(), '-'
     if stroke.endswith('--'):
         modifiers, key = stroke[:-2].split('-'), '-'
     else:
@@ -235,9 +240,17 @@ def build_keymap(keyd: Keyd, mac: Bindings, linux: Bindings) -> tuple[Keymap, li
             continue
         skipped.append(mac_keys)
 
+    # Write the bindings Linux Zed gets wrong. Zed ranks user bindings above its
+    # defaults, so for each keystroke written (and each chord's first stroke), also
+    # write the Mac bindings for it that Linux already agrees with, in Mac order:
+    # otherwise a written binding could beat a later, more specific Mac one (⌘ ⌥ Z
+    # is git::Restore, but agent::Reject in an agent diff), or a written chord could
+    # keep a single ⌘ K waiting for a second key.
+    differs = {slot for slot, (_, action) in chosen.items() if linux.get(slot, '<unbound>') != action}
+    written = {keys for _, keys in differs} | {keys.split(' ')[0] for _, keys in differs}
     keymap: Keymap = {}
     for (context, keys), (_, action) in chosen.items():
-        if linux.get((context, keys), '<unbound>') != action:
+        if (context, keys) in differs or keys in written:
             keymap.setdefault(context, {})[keys] = action
 
     # Linux Zed binds Ctrl+G to "go to line" inside the editor, which hides Mac's
@@ -254,6 +267,9 @@ def add_terminal_rules(terminal: dict[str, Action], mac: Bindings, linux: Bindin
     # Real Ctrl+letter goes to the shell.
     for letter in 'abcdefghijklmnopqrstuvwxyz':
         terminal[f'ctrl-super-{letter}'] = ['terminal::SendKeystroke', f'ctrl-{letter}']
+    # ... and Ctrl+punctuation/Space (⌃ _ undo, ⌃ \ quit, ⌃ [ Esc, ⌃ Space mark).
+    for key in ('[', '\\', ']', '_', '@', '^', 'space'):
+        terminal[f'ctrl-super-{key}'] = ['terminal::SendKeystroke', f'ctrl-{key}']
 
     # Linux Zed's terminal sends some Ctrl keys to the shell (ctrl-w, ctrl-q, ...).
     # Here those are ⌘ keys, so run what Mac Zed runs for them (⌘ W closes, ⌘ Q quits).
@@ -278,8 +294,8 @@ HEADER = """\
 //
 // keyd sends the Mac modifiers to Zed as:
 //   ⌘ -> ctrl     ⌥ -> alt     ⌃ -> ctrl-super     (so "ctrl-super-d" means ⌃ D)
-// Zed's Linux keymap already handles most shortcuts the Mac way; this file only lists
-// the ones where it differs. In the terminal, ⌘ works like in GNOME Terminal
+// Zed's Linux keymap already handles most shortcuts the Mac way; this file lists the
+// ones where it differs, plus Mac bindings that must keep their order around them. In the terminal, ⌘ works like in GNOME Terminal
 // (⌘ T, ⌘ W, ⌘ C, ⌘ V, ⌘ K, ⌘ 1-9) and real Ctrl goes to the shell.
 """
 
@@ -291,8 +307,9 @@ def to_json(keymap: Keymap) -> str:
 
 def main() -> None:
     keymap, skipped = build_keymap(Keyd.from_repo(), load_keymap(MAC_KEYMAP), load_keymap(LINUX_KEYMAP, normalize_keys=True))
-    _ = OUTPUT.write_text(to_json(keymap))
-    print(f'{OUTPUT.resolve()}: {sum(map(len, keymap.values()))} bindings in {len(keymap)} contexts')
+    output = Path(sys.argv[1]) if len(sys.argv) > 1 else OUTPUT
+    _ = output.write_text(to_json(keymap))
+    print(f'{output.resolve()}: {sum(map(len, keymap.values()))} bindings in {len(keymap)} contexts')
     print(f'{len(skipped)} Mac bindings skipped: keyd or GNOME use their keys')
 
 
