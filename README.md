@@ -21,13 +21,13 @@ Run it as your normal user (it uses sudo). It is safe to re-run, and the config 
 1. installs `keyd` and `keyd-application-mapper` and adds you to the `keyd` group (needed for per-app rules),
 2. installs `keyd/default.conf` to `/etc/keyd/` and `keyd/app.conf` to `~/.config/keyd/`,
 3. removes GNOME's Ctrl+Super shortcuts (see [Zed](#zed)); running `~/.config/mackeyd/gsettings.bak-<timestamp>.sh` puts them back,
-4. generates a Zed keymap for your Zed version (or uses `zed/keymap.json`) and installs it to `~/.config/zed/keymap.json`,
+4. generates a Zed keymap for your Zed version (or uses `zed/keymap.json`) and installs it to `~/.config/zed/`,
 5. builds the browser extension,
 6. installs and enables keyd's GNOME extension (see [below](#gnome-extension)).
 
 ### Browser extension
 
-keyd can't tell whether a text field is focused, so in browsers ⌘ ← / → is sent as a Right Ctrl tap + Home/End. The extension turns that into Back/Forward, except in text fields, where it stays line start/end. Its popup shows what the last press did and has per-site settings. ⌘ [ / ⌘ ] are always Back/Forward.
+keyd can't tell whether a text field is focused, so in browsers ⌘ + ← / ⌘ + → is sent as a Ctrl + Home/End. The extension turns that into Back/Forward, except in text fields, where it stays line start/end. Its popup shows what the last press did and has per-site settings.
 
 - **Chrome:** `chrome://extensions` → Developer mode → *Load unpacked* → `browser-extension/dist/chrome`.
 - **Firefox:** `about:addons` → gear → *Install Add-on From File* → `browser-extension/dist/mac-nav.xpi`. It's unsigned: Firefox ESR, Developer Edition and Nightly need `xpinstall.signatures.required` set to `false` in `about:config` first. Regular Firefox can only load it until restart (`about:debugging` → *Load Temporary Add-on*).
@@ -45,7 +45,7 @@ To check it: `gnome-extensions info keyd` should show `State: ACTIVE`. Mapper er
 ## Layout
 
 ```
-browser-extension/   ⌘ ← / → Back/Forward extension (Chrome, Firefox)
+browser-extension/   ⌘ + ← / ⌘ + → Back/Forward extension (Chrome, Firefox)
 gnome-extension/     keyd's window-tracking extension, patched
 install.sh           installer
 keyd/app.conf        per-app rules (Terminal, Chrome, Firefox, Slack, Spotify, Files, Zed)
@@ -67,9 +67,9 @@ Zed has an editor and a terminal in one window, so ⌘, ⌥ and ⌃ must reach i
 Because Ctrl+Super stands for real Ctrl, `install.sh` removes GNOME's Ctrl+Super shortcuts, such as opening a new window of dock app 1–9 (and Show Desktop on Ubuntu).
 
 The keymap adds the Mac bindings Zed's Linux keymap lacks. It also makes the terminal panel work like GNOME Terminal:
-- ⌘ T opens a new tab and ⌘ W closes it,
-- ⌘ C / ⌘ V copy and paste, and ⌘ K clears,
-- ⌘ 1–9 select a terminal,
+- ⌘ + T opens a new tab and ⌘ + W closes it,
+- ⌘ + C / ⌘ + V copy and paste, and ⌘ + K clears,
+- ⌘ + 1–9 select a terminal,
 - real Ctrl+letter goes to the shell.
 
 `zed/generator/generate.py` builds it from Zed's own macOS and Linux keymaps and the keyd configs in this repo. To redo it by hand after editing `keyd/*.conf` or updating Zed (needs Python 3.12+):
