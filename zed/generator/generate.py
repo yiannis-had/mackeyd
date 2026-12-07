@@ -8,15 +8,15 @@ In Zed, keyd sends the Mac modifiers as (see the Zed section of keyd/default.con
     ⌃ (Ctrl)   -> Ctrl+Super
     Shift      -> Shift
 
-plus a few keys keyd remaps on purpose (⌘ ← is Home, ⌘ ⌥ ← is Ctrl+Shift+Tab, ...).
+plus a few keys keyd remaps on purpose (⌘ ⌥ ← is Ctrl+Shift+Tab, ...).
 
 For every binding in Zed's macOS keymap, this script works out the keystroke
 Zed receives on Linux by reading the keyd config. Where Zed's Linux keymap does
 something else with that keystroke, it adds a binding for the Mac action. Then it
 adds the terminal rules (add_terminal_rules).
 
-Usage (see the README): put default-macos.json and default-linux.json for your
-Zed version in this folder, then run  python3 generate.py [output]
+Usage (see the README): put Zed's default-macos.json, default-linux.json and, if
+your Zed version has them, specific-overrides(-macos).json in this folder, then run  python3 generate.py [output]
 (output defaults to ../keymap.json; install.sh passes a temporary file)
 Tests: python3 -m unittest  (in this folder)
 """
@@ -30,8 +30,9 @@ HERE = Path(__file__).parent
 KEYD_MAIN = HERE / '../../keyd/default.conf'
 KEYD_APPS = HERE / '../../keyd/app.conf'
 ZED_SECTION = '[dev-zed-zed*]'
-MAC_KEYMAP = HERE / 'default-macos.json'
-LINUX_KEYMAP = HERE / 'default-linux.json'
+# Zed's keymaps, each OS's specific overrides loaded after its defaults, like in Zed.
+MAC_KEYMAPS = [HERE / 'default-macos.json', HERE / 'specific-overrides-macos.json']
+LINUX_KEYMAPS = [HERE / 'default-linux.json', HERE / 'specific-overrides.json']
 OUTPUT = HERE / '../keymap.json'
 
 # A Zed action: "name", ["name", arguments] or null.
@@ -174,7 +175,7 @@ class Keyd:
         return set[str]().union(*(self.modifiers.get(layer, set[str]()) for layer in layers)), key
 
     def _keystroke(self, binding: str, other_layers: set[str]) -> tuple[set[str], str] | None:
-        if '(' in binding:
+        if '(' in binding or binding == 'noop':
             return None
         *mods, key = binding.split('-')
         modifiers = {KEYD_MODIFIERS[m] for m in mods}
@@ -202,13 +203,36 @@ def linux_keystroke(keyd: Keyd, mac_stroke: str) -> str | None:
 
 # --- Zed keymaps -----------------------------------------------------------
 
-def load_keymap(path: Path, normalize_keys: bool = False) -> Bindings:
-    """Read one of Zed's keymaps (JSON with // comments and trailing commas).
-    Later entries win, like in Zed."""
-    text = path.read_text()
-    text = re.sub(r'("(?:\\.|[^"\\])*")|//[^\n]*', lambda m: m.group(1) or '', text)
-    text = re.sub(r',(\s*[}\]])', r'\1', text)
-    blocks = cast(list[dict[str, object]], json.loads(text))
+def focused_node(context: str) -> str:
+    """The element a context describes: 'AcpThread > Editor && x' -> 'Editor', '' -> ''."""
+    match = re.match(r'\s*!?\(?\s*(\w+)', context.split('>')[-1])
+    return match.group(1) if match else ''
+
+
+def is_plain(context: str) -> bool:
+    """A bare element name such as 'Editor': it applies wherever that element has focus."""
+    return re.fullmatch(r'\w+', context) is not None
+
+
+def shadows(winner: str, loser: str) -> bool:
+    """Whether a binding in `loser` would hide one in `winner` for the same keys
+    wherever `winner` applies. Zed tries deeper contexts first, and context-free
+    bindings count as deepest, so the loser must be dropped there."""
+    if not is_plain(winner):
+        return False
+    return loser == '' or winner == 'Workspace' or focused_node(loser) == winner
+
+
+def load_keymap(paths: list[Path], normalize_keys: bool = False) -> Bindings:
+    """Read Zed's keymaps (JSON with // comments and trailing commas), skipping
+    files that don't exist. Later entries win, like in Zed."""
+    blocks: list[dict[str, object]] = []
+    for path in paths:
+        if path.exists():
+            text = path.read_text()
+            text = re.sub(r'("(?:\\.|[^"\\])*")|//[^\n]*', lambda m: m.group(1) or '', text)
+            text = re.sub(r',(\s*[}\]])', r'\1', text)
+            blocks += cast(list[dict[str, object]], json.loads(text))
     table: Bindings = {}
     for block in blocks:
         context = str(block.get('context', ''))
@@ -218,13 +242,16 @@ def load_keymap(path: Path, normalize_keys: bool = False) -> Bindings:
     return table
 
 
-def build_keymap(keyd: Keyd, mac: Bindings, linux: Bindings) -> tuple[Keymap, list[str]]:
-    """The keymap to write, and the Mac bindings skipped because their keys never reach Zed."""
+def build_keymap(keyd: Keyd, mac: Bindings, linux: Bindings) -> tuple[Keymap, list[str], list[str]]:
+    """The keymap to write, the Mac bindings skipped because their keys never reach
+    Zed, and notes on Mac bindings that collided with another one."""
     # Translate every Mac binding. When two Mac shortcuts arrive as the same Linux
     # keystroke (⌃ X and ⌘ ⌃ X both send Ctrl+Super+X), keep the one with fewer
     # modifiers; on a tie, the one Zed lists first (⌘ ↑ over ⌘ Home: both send Ctrl+Home).
     chosen: dict[tuple[str, str], tuple[int, Action]] = {}
+    mac_keys_of: dict[tuple[str, str], str] = {}
     skipped: list[str] = []
+    notes: list[str] = []
     for (context, mac_keys), action in mac.items():
         strokes: list[str] = []
         for mac_stroke in mac_keys.split(' '):
@@ -235,10 +262,29 @@ def build_keymap(keyd: Keyd, mac: Bindings, linux: Bindings) -> tuple[Keymap, li
         else:
             rank = sum(len(parse_zed_keystroke(s)[0]) for s in mac_keys.split(' '))
             slot = (context, ' '.join(strokes))
+            if slot in chosen and rank == chosen[slot][0] and chosen[slot][1] != action:
+                notes.append(f'{context or "(any)"}: {mac_keys} ({action}) loses to {mac_keys_of[slot]} '
+                             + f'({chosen[slot][1]}), both arrive as {slot[1]}')
             if slot not in chosen or rank < chosen[slot][0]:
                 chosen[slot] = (rank, action)
+                mac_keys_of[slot] = mac_keys
             continue
-        skipped.append(mac_keys)
+        skipped.append(f'{context or "(any)"}: {mac_keys} ({action})')
+
+    # The same rule across contexts: when a Mac shortcut with more modifiers lands
+    # on the same Linux keys in a context that would hide the one with fewer
+    # (⌃ ⌥ ⌘ W in Pane over ⌃ ⌥ W in Workspace), drop it.
+    by_keys: dict[str, list[tuple[str, int]]] = {}
+    for (context, keys), (rank, _) in chosen.items():
+        by_keys.setdefault(keys, []).append((context, rank))
+    for keys, entries in by_keys.items():
+        for loser, loser_rank in entries:
+            for winner, winner_rank in entries:
+                if winner_rank < loser_rank and winner != loser and shadows(winner, loser):
+                    notes.append(f'{loser or "(any)"}: {mac_keys_of[(loser, keys)]} dropped, it would hide '
+                                 + f'{mac_keys_of[(winner, keys)]} in {winner} (both arrive as {keys})')
+                    del chosen[(loser, keys)]
+                    break
 
     # Write the bindings Linux Zed gets wrong. Zed ranks user bindings above its
     # defaults, so for each keystroke written (and each chord's first stroke), also
@@ -253,17 +299,54 @@ def build_keymap(keyd: Keyd, mac: Bindings, linux: Bindings) -> tuple[Keymap, li
         if (context, keys) in differs or keys in written:
             keymap.setdefault(context, {})[keys] = action
 
+    # Linux Zed may bind a key in the editor or terminal where Mac Zed leaves it to
+    # the pane or workspace (Terminal ctrl-shift-f is find in terminal, but ⌘ ⇧ F
+    # is project search; ⌘ P with completions open moves in the menu). There, write
+    # the pane's or workspace's Mac action, so it wins as it does on a Mac.
+    # Context-free Linux bindings can't be overridden this way without hiding
+    # everything else, so they are left alone.
+    mac_nodes = {(focused_node(context), keys) for context, keys in chosen}
+    for (context, keys), action in linux.items():
+        node = focused_node(context)
+        if node not in ('Editor', 'Terminal') or (node, keys) in mac_nodes or keys in keymap.get(context, {}):
+            continue
+        mac_action = next((chosen[(outer, keys)][1] for outer in ('Pane', 'Workspace') if (outer, keys) in chosen), None)
+        if mac_action is not None and mac_action != action:
+            keymap.setdefault(context, {})[keys] = mac_action
+
+    # Linux Zed binds some ⌥ keys Mac Zed leaves alone (⌥ T reruns a task, ⌥ Y stages
+    # a hunk, ⌥ 1-9 switch tabs). Turn them off, so they type or reach the shell as on a Mac.
+    mac_first_strokes = {keys.split(' ')[0] for _, keys in chosen}
+    for (context, keys), action in linux.items():
+        first = keys.split(' ')[0]
+        modifiers, key = parse_zed_keystroke(first)
+        if action and 'alt' in modifiers and modifiers <= {'alt', 'shift'} and len(key) == 1 and first not in mac_first_strokes:
+            _ = keymap.setdefault(context, {}).setdefault(keys, None)
+
+    # Linux binds ⌘ Y / ⌥ ⌘ Y / ⌥ ⌘ Z in the editor, so in the agent's message editor
+    # they would redo, stage, ... instead of answering a tool call as on a Mac.
+    for keys in ('ctrl-y', 'ctrl-alt-y', 'ctrl-alt-z'):
+        if ('AcpThread', keys) in chosen:
+            keymap.setdefault('AcpThread > Editor', {})[keys] = chosen[('AcpThread', keys)][1]
+
     # Linux Zed binds Ctrl+G to "go to line" inside the editor, which hides Mac's
     # ⌘ G (next match, bound on the pane). Mac's go to line is ⌃ G, already bound.
     keymap.setdefault('Editor && mode == full', {})['ctrl-g'] = 'search::SelectNextMatch'
 
-    add_terminal_rules(keymap.setdefault('Terminal', {}), mac, linux)
-    return keymap, skipped
+    add_terminal_rules(keymap, mac, linux)
+    return keymap, skipped, notes
 
 
-def add_terminal_rules(terminal: dict[str, Action], mac: Bindings, linux: Bindings) -> None:
+def applies_in_terminal(context: str) -> bool:
+    """Whether a binding in this context can fire while the terminal has focus."""
+    return context == '' or (focused_node(context) in ('Workspace', 'Pane', 'Dock', 'Terminal')
+                             and '!Terminal' not in context)
+
+
+def add_terminal_rules(keymap: Keymap, mac: Bindings, linux: Bindings) -> None:
     """Zed's terminal panel works like GNOME Terminal: ⌘ for terminal commands,
     real Ctrl for the shell."""
+    terminal = keymap.setdefault('Terminal', {})
     # Real Ctrl+letter goes to the shell.
     for letter in 'abcdefghijklmnopqrstuvwxyz':
         terminal[f'ctrl-super-{letter}'] = ['terminal::SendKeystroke', f'ctrl-{letter}']
@@ -281,11 +364,36 @@ def add_terminal_rules(terminal: dict[str, Action], mac: Bindings, linux: Bindin
                 if mac_action:
                     terminal[keys] = mac_action
                     break
+            else:
+                terminal[keys] = SWALLOW  # e.g. ⌘ E: real ⌃ E still sends ^E
+
+    # Any other ⌘ key Zed doesn't bind would reach the shell as a control
+    # character (⌘ Z suspends, ⌘ \\ quits, ⌘ U kills the line). Terminal.app ignores
+    # them, so do the same, unless something outside the terminal uses the key.
+    def used_outside(keys: str) -> bool:
+        tables = [*((c, k) for c, b in keymap.items() for k in b), *linux, *((c, k.replace('cmd-', 'ctrl-')) for c, k in mac)]
+        return any(applies_in_terminal(c) and (k == keys or k.startswith(keys + ' ')) for c, k in tables)
+    for key in [*'abcdefghijklmnopqrstuvwxyz', '[', ']', '\\', '/', '_', '@', '^', 'space']:
+        keys = f'ctrl-{key}'
+        if keys not in terminal and not used_outside(keys):
+            terminal[keys] = SWALLOW
+
+    # Linux-only terminal keys: ⌘ ⇧ W closes the window as on a Mac, ⌘ ↩ and ⌘ ⇧ R do nothing.
+    terminal['ctrl-shift-w'] = 'workspace::CloseWindow'
+    terminal['ctrl-enter'] = terminal['ctrl-shift-r'] = SWALLOW
 
     # GNOME Terminal habits Mac Zed doesn't have: ⌘ T new tab, ⌘ 1..9 go to tab N.
     terminal['ctrl-t'] = 'workspace::NewTerminal'
     for n in range(1, 10):
         terminal[f'ctrl-{n}'] = ['pane::ActivateItem', n - 1]
+
+
+# A terminal binding that sends nothing (null would let the key reach the shell).
+SWALLOW: Action = ['terminal::SendText', '']
+
+# Linux Zed's context-free ⌃ N / ⌃ P / Ctrl+O, which arrive here as ⌘ N / ⌘ P / ⌘ O and
+# would beat the workspace's new file / file finder / open in lists and pickers.
+UNBIND = {'ctrl-n': 'menu::SelectNext', 'ctrl-p': 'menu::SelectPrevious', 'ctrl-o': 'workspace::OpenFiles'}
 
 
 HEADER = """\
@@ -296,21 +404,28 @@ HEADER = """\
 //   ⌘ -> ctrl     ⌥ -> alt     ⌃ -> ctrl-super     (so "ctrl-super-d" means ⌃ D)
 // Zed's Linux keymap already handles most shortcuts the Mac way; this file lists the
 // ones where it differs, plus Mac bindings that must keep their order around them. In the terminal, ⌘ works like in GNOME Terminal
-// (⌘ T, ⌘ W, ⌘ C, ⌘ V, ⌘ K, ⌘ 1-9) and real Ctrl goes to the shell.
+// (⌘ T, ⌘ W, ⌘ C, ⌘ V, ⌘ K, ⌘ 1-9), ⌘ keys Zed doesn't use do nothing, and real Ctrl goes to the shell.
 """
 
 
 def to_json(keymap: Keymap) -> str:
-    blocks = [{'context': context, 'bindings': bindings} for context, bindings in keymap.items() if bindings]
+    blocks: list[dict[str, object]] = [{'context': '', 'unbind': UNBIND}]
+    blocks.extend({'context': context, 'bindings': bindings} for context, bindings in keymap.items() if bindings)
     return HEADER + json.dumps(blocks, indent=2, ensure_ascii=False) + '\n'
 
 
 def main() -> None:
-    keymap, skipped = build_keymap(Keyd.from_repo(), load_keymap(MAC_KEYMAP), load_keymap(LINUX_KEYMAP, normalize_keys=True))
-    output = Path(sys.argv[1]) if len(sys.argv) > 1 else OUTPUT
+    keymap, skipped, notes = build_keymap(Keyd.from_repo(), load_keymap(MAC_KEYMAPS), load_keymap(LINUX_KEYMAPS, normalize_keys=True))
+    args = [a for a in sys.argv[1:] if not a.startswith('-')]
+    output = Path(args[0]) if args else OUTPUT
     _ = output.write_text(to_json(keymap))
     print(f'{output.resolve()}: {sum(map(len, keymap.values()))} bindings in {len(keymap)} contexts')
-    print(f'{len(skipped)} Mac bindings skipped: keyd or GNOME use their keys')
+    if '-v' in sys.argv or '--verbose' in sys.argv:
+        print('Mac bindings skipped (keyd or GNOME use their keys):', *skipped, sep='\n  ')
+        print('Collisions (two Mac shortcuts arrive as the same keys):', *notes, sep='\n  ')
+    else:
+        print(f'{len(skipped)} Mac bindings skipped (keyd or GNOME use their keys), '
+              + f'{len(notes)} collisions resolved; -v lists them')
 
 
 if __name__ == '__main__':
