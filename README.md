@@ -123,7 +123,6 @@ install.sh           installer
 keyd/app.conf        per-app rules (terminals, browsers, Slack, Spotify, Files, Zed)
 keyd/default.conf    global layers: ⌘, ⌥, combinations, app switcher, Zed's layers
 zed/generator/       generate.py, which writes the Zed keymap, and its tests
-zed/keymap.json      Zed keymap install.sh falls back to if it can't generate one
 ```
 
 ## Updating and uninstalling
@@ -140,7 +139,7 @@ rm ~/.config/keyd/app.conf ~/.config/zed/keymap.json             # or restore th
 sh ~/.config/mackeyd/gsettings.bak-<timestamp>.sh                # GNOME's Ctrl + Super shortcuts, if any were removed
 ```
 
-Then remove the browser extension and log out and back in.
+Then remove the browser extension and reboot.
 
 </details>
 

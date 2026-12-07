@@ -34,13 +34,11 @@ if ! command -v keyd-application-mapper >/dev/null || ! { command -v keyd.rvaiya
 fi
 KEYD=$(command -v keyd.rvaiya || command -v keyd)
 # keyd-application-mapper talks to keyd over a socket only group keyd can use.
-# The group takes effect after logging out and back in.
-NEW_GROUP=0
+# The group takes effect after a reboot.
 if ! id -nG "$USER" | grep -qw keyd; then
   sudo groupadd -f --system keyd
   sudo usermod -aG keyd "$USER"
   echo "  added $USER to group keyd"
-  NEW_GROUP=1
 fi
 
 echo "==> keyd main config"
@@ -150,17 +148,10 @@ if grep -q "'keyd'" <<<"$dis"; then
   gsettings set org.gnome.shell disabled-extensions "$(sed -E "s/'keyd'(, )?//; s/, \]/]/" <<<"$dis")"
 fi
 
-if [ $NEW_GROUP = 1 ]; then
-  relogin="Reboot (you were just added to group keyd, and a quick log out and
-     in can keep the old groups, which silently disables the per-app rules)."
-else
-  relogin="Log out and back in (GNOME loads the extension, which starts
-     keyd-application-mapper automatically)."
-fi
 cat <<MSG
 
 Done. Remaining steps:
-  1. $relogin
+  1. Reboot.
      Check with:  gnome-extensions info keyd    -> State: ACTIVE
                   id -nG | grep -w keyd         -> must list keyd
      Mapper errors go to ~/.config/keyd/app.log
