@@ -9,6 +9,7 @@ from functools import cache
 from generate import (
     LINUX_KEYMAPS,
     MAC_KEYMAPS,
+    UNBIND,
     Action,
     Keyd,
     Keymap,
@@ -86,7 +87,6 @@ EXPECTED: dict[str, str] = {
     # keys keyd remaps on purpose
     'cmd-left': 'ctrl-left',
     'cmd-shift-left': 'ctrl-shift-left',
-    'cmd-shift-h': 'ctrl-shift-h',
     'cmd-up': 'ctrl-home',
     'cmd-backspace': 'ctrl-backspace',
     'cmd-alt-backspace': 'ctrl-alt-backspace',
@@ -100,9 +100,17 @@ EXPECTED: dict[str, str] = {
     'alt-tab': 'alt-l',
     'ctrl-alt-left': 'ctrl-super-alt-left',
     'ctrl-cmd-up': 'ctrl-super-alt-pageup',
+    # ⌘ + H / ⌘ + ⇧ + H are plain shortcuts, ⌃ + ⇧ arrows reach Zed, ⌥ + Space types a space
+    'cmd-h': 'ctrl-h',
+    'cmd-shift-h': 'ctrl-shift-h',
+    'ctrl-shift-right': 'ctrl-super-shift-right',
+    'ctrl-shift-up': 'ctrl-super-shift-up',
+    'alt-space': 'space',
 }
 NEVER_REACH_ZED: list[str] = [
-    'cmd-h',           # minimize (GNOME)
+    'cmd-m',           # minimize (GNOME)
+    'alt-f4',          # GNOME's close window
+    'alt-`',           # GNOME's switch windows
     'cmd-tab',         # app switcher
     'ctrl-left',       # previous workspace (GNOME)
     'ctrl-up',         # Activities overview
@@ -225,6 +233,25 @@ class GeneratedKeymap(unittest.TestCase):
 
     def test_agent_tool_call_keys_win_in_its_editor(self):
         self.assertEqual(self.binding('AcpThread > Editor', 'ctrl-y'), 'agent::AllowOnce')
+
+    def test_cmd_g_cant_fall_back_to_go_to_line(self):
+        # With no search, ⌘ G's next match does nothing and Zed would try Linux's Ctrl+G.
+        self.assertEqual(UNBIND['Editor && mode == full'].get('ctrl-g'), 'go_to_line::Toggle')
+        self.assertEqual(self.binding('Editor && mode == full', 'ctrl-super-g'), 'go_to_line::Toggle')
+
+    def test_linux_copies_of_ctrl_shortcuts_dont_hide_cmd_ones(self):
+        # Linux binds Mac's ⌃ shortcut to Ctrl, which arrives here from ⌘. Mac's ⌃ version
+        # still works (Ctrl+Super); the Linux one goes, so the Mac ⌘ shortcut wins.
+        self.assertEqual(UNBIND['AcpThread'].get('ctrl--'), 'pane::GoBack')
+        self.assertEqual(UNBIND['Diagnostics'].get('ctrl-r'), 'diagnostics::ToggleDiagnosticsRefresh')
+        self.assertEqual(self.binding('Diagnostics', 'ctrl-super-r'), 'diagnostics::ToggleDiagnosticsRefresh')
+
+    def test_cmd_alt_l_and_cmd_shift_j_win_in_search_and_agent(self):
+        self.assertEqual(self.binding('BufferSearchBar > Editor', 'ctrl-alt-l'), 'search::ToggleSelection')
+        self.assertEqual(self.binding('AcpThread > Editor', 'ctrl-alt-l'), 'agent::ManageSkills')
+        self.assertEqual(self.binding('ProjectSearchView > Editor', 'ctrl-shift-j'), 'project_search::ToggleFilters')
+        # ... but not in a plain editor, where ⌘ ⌥ L searches in the selection.
+        self.assertEqual(self.binding('Pane > Editor', 'ctrl-alt-l'), '<not in keymap>')
 
     def test_overrides_keymaps_are_read(self):
         finder = 'TextFinder || (TextFinder > Picker > Editor) || (TextFinder > Picker > menu)'
