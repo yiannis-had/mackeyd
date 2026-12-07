@@ -8,6 +8,17 @@ set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 TS=$(date +%Y%m%d-%H%M%S)
 
+if [ "$(id -u)" -eq 0 ]; then
+  echo "Run install.sh as your normal user, not with sudo or as root (it calls sudo itself)." >&2
+  exit 1
+fi
+if ! command -v sudo >/dev/null || ! sudo -v; then
+  echo "install.sh needs sudo. On Debian with a root password, run" >&2
+  echo "  su - -c 'apt-get install -y sudo && usermod -aG sudo $USER'" >&2
+  echo "then reboot and run install.sh again." >&2
+  exit 1
+fi
+
 backup() { [ -e "$1" ] || return 0; ${2:-} cp -a "$1" "$1.bak-$TS"; echo "  backed up $1"; }
 
 echo "==> Packages"
@@ -24,18 +35,21 @@ fi
 KEYD=$(command -v keyd.rvaiya || command -v keyd)
 # keyd-application-mapper talks to keyd over a socket only group keyd can use.
 # The group takes effect after logging out and back in.
+NEW_GROUP=0
 if ! id -nG "$USER" | grep -qw keyd; then
   sudo groupadd -f --system keyd
   sudo usermod -aG keyd "$USER"
   echo "  added $USER to group keyd"
+  NEW_GROUP=1
 fi
 
 echo "==> keyd main config"
 sudo mkdir -p /etc/keyd
 backup /etc/keyd/default.conf sudo
 sudo install -m 644 "$HERE/keyd/default.conf" /etc/keyd/default.conf
-sudo systemctl enable --now keyd
-sudo "$KEYD" reload
+sudo systemctl enable keyd
+# reload if running (keeps the keyboard alive), otherwise start it
+sudo "$KEYD" reload 2>/dev/null || sudo systemctl restart keyd
 
 echo "==> keyd app rules"
 mkdir -p ~/.config/keyd
@@ -86,10 +100,14 @@ generate_zed_keymap() {
   python3 -c 'import sys; sys.exit(sys.version_info < (3, 12))' 2>/dev/null \
     || { echo "  needs python3 >= 3.12"; return 1; }
   command -v curl >/dev/null || { echo "  needs curl"; return 1; }
-  for os in macos linux; do
-    curl -fsSL -o "$gen/default-$os.json" \
-      "https://raw.githubusercontent.com/zed-industries/zed/v$ver/assets/keymaps/default-$os.json" \
-      || { echo "  couldn't download Zed v$ver's $os keymap"; return 1; }
+  url=https://raw.githubusercontent.com/zed-industries/zed/v$ver/assets/keymaps
+  for f in default-macos default-linux; do
+    curl -fsSL -o "$gen/$f.json" "$url/$f.json" || { echo "  couldn't download Zed v$ver's $f keymap"; return 1; }
+  done
+  # Small override keymaps; older Zed versions don't have them.
+  for f in specific-overrides-macos specific-overrides; do
+    rm -f "$gen/$f.json"
+    curl -fsSL -o "$gen/$f.json" "$url/$f.json" 2>/dev/null || rm -f "$gen/$f.json"
   done
   echo "  generating for Zed v$ver"
   python3 "$gen/generate.py" "$1"
@@ -112,9 +130,6 @@ if [ -e "$EXT" ] || [ -L "$EXT" ]; then
 fi
 mkdir -p "$EXT"
 install -m 644 "$HERE/gnome-extension/"{extension.js,metadata.json} "$EXT/"
-# The old extension started the mapper with -d (detached). Stop such a copy so
-# that, after logging back in, the extension runs (and can stop) its own.
-pkill -f '^[^ ]*python3[^ ]* [^ ]*/keyd-application-mapper (-d|--daemonize)' || true
 
 # Enable it. GNOME only discovers new extensions at login, so write the
 # setting directly instead of relying on `gnome-extensions enable`.
@@ -135,12 +150,19 @@ if grep -q "'keyd'" <<<"$dis"; then
   gsettings set org.gnome.shell disabled-extensions "$(sed -E "s/'keyd'(, )?//; s/, \]/]/" <<<"$dis")"
 fi
 
+if [ $NEW_GROUP = 1 ]; then
+  relogin="Reboot (you were just added to group keyd, and a quick log out and
+     in can keep the old groups, which silently disables the per-app rules)."
+else
+  relogin="Log out and back in (GNOME loads the extension, which starts
+     keyd-application-mapper automatically)."
+fi
 cat <<MSG
 
 Done. Remaining steps:
-  1. Log out and back in (GNOME loads the extension, which starts
-     keyd-application-mapper automatically).
+  1. $relogin
      Check with:  gnome-extensions info keyd    -> State: ACTIVE
+                  id -nG | grep -w keyd         -> must list keyd
      Mapper errors go to ~/.config/keyd/app.log
   2. Browser extension:
      Chrome:  chrome://extensions -> Developer mode -> Load unpacked ->

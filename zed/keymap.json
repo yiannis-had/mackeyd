@@ -5,14 +5,20 @@
 //   ⌘ -> ctrl     ⌥ -> alt     ⌃ -> ctrl-super     (so "ctrl-super-d" means ⌃ D)
 // Zed's Linux keymap already handles most shortcuts the Mac way; this file lists the
 // ones where it differs, plus Mac bindings that must keep their order around them. In the terminal, ⌘ works like in GNOME Terminal
-// (⌘ T, ⌘ W, ⌘ C, ⌘ V, ⌘ K, ⌘ 1-9) and real Ctrl goes to the shell.
+// (⌘ T, ⌘ W, ⌘ C, ⌘ V, ⌘ K, ⌘ 1-9), ⌘ keys Zed doesn't use do nothing, and real Ctrl goes to the shell.
 [
   {
     "context": "",
+    "unbind": {
+      "ctrl-n": "menu::SelectNext",
+      "ctrl-p": "menu::SelectPrevious",
+      "ctrl-o": "workspace::OpenFiles"
+    }
+  },
+  {
+    "context": "",
     "bindings": {
-      "home": "menu::SelectFirst",
       "ctrl-home": "menu::SelectFirst",
-      "end": "menu::SelectLast",
       "ctrl-end": "menu::SelectLast",
       "ctrl-super-n": "menu::SelectNext",
       "ctrl-super-p": "menu::SelectPrevious",
@@ -23,7 +29,6 @@
       "escape": "menu::Cancel",
       "ctrl-super-z": "edit_prediction::RatePredictions",
       "ctrl-super-i": "edit_prediction::ToggleMenu",
-      "ctrl-super-l": "lsp_tool::ToggleMenu",
       "ctrl-super-s": "workspace::ToggleWorktreeSecurity",
       "alt-f11": "workspace::FollowNextCollaborator",
       "ctrl-shift-c": "collab_panel::ToggleFocus",
@@ -73,7 +78,6 @@
       ],
       "ctrl-c": "editor::Copy",
       "ctrl-v": "editor::Paste",
-      "ctrl-super-up": "editor::MoveToStartOfParagraph",
       "ctrl-pageup": "editor::PageUp",
       "ctrl-super-pageup": "editor::LineUp",
       "ctrl-super-down": "editor::MoveToEndOfParagraph",
@@ -87,7 +91,7 @@
       "ctrl-super-l": "editor::ScrollCursorCenter",
       "alt-left": "editor::MoveToPreviousWordStart",
       "alt-right": "editor::MoveToNextWordEnd",
-      "home": [
+      "ctrl-left": [
         "editor::MoveToBeginningOfLine",
         {
           "stop_at_soft_wraps": true,
@@ -101,7 +105,7 @@
           "stop_at_indent": true
         }
       ],
-      "end": [
+      "ctrl-right": [
         "editor::MoveToEndOfLine",
         {
           "stop_at_soft_wraps": true
@@ -123,16 +127,28 @@
       "ctrl-super-shift-f": "editor::SelectRight",
       "alt-shift-left": "editor::SelectToPreviousWordStart",
       "alt-shift-right": "editor::SelectToNextWordEnd",
-      "ctrl-super-shift-up": "editor::SelectToStartOfParagraph",
       "ctrl-super-shift-down": "editor::SelectToEndOfParagraph",
       "ctrl-shift-home": "editor::SelectToBeginning",
       "ctrl-shift-end": "editor::SelectToEnd",
       "ctrl-a": "editor::SelectAll",
+      "ctrl-shift-left": [
+        "editor::SelectToBeginningOfLine",
+        {
+          "stop_at_soft_wraps": true,
+          "stop_at_indent": true
+        }
+      ],
       "ctrl-super-shift-a": [
         "editor::SelectToBeginningOfLine",
         {
           "stop_at_soft_wraps": true,
           "stop_at_indent": true
+        }
+      ],
+      "ctrl-shift-right": [
+        "editor::SelectToEndOfLine",
+        {
+          "stop_at_soft_wraps": true
         }
       ],
       "ctrl-super-shift-e": [
@@ -153,7 +169,6 @@
           "center_cursor": true
         }
       ],
-      "ctrl-.": "editor::ToggleCodeActions",
       "ctrl-alt-g b": "git::Blame",
       "ctrl-alt-g m": "git::OpenModifiedFiles",
       "ctrl-alt-g r": "git::ReviewDiff",
@@ -174,10 +189,10 @@
       "alt-down": "editor::MoveLineDown",
       "alt-shift-up": "editor::DuplicateLineUp",
       "alt-shift-down": "editor::DuplicateLineDown",
-      "ctrl-super-home": "editor::SelectSmallerSyntaxNode",
-      "ctrl-super-end": "editor::SelectLargerSyntaxNode",
-      "ctrl-super-shift-right": "editor::SelectLargerSyntaxNode",
-      "ctrl-super-shift-left": "editor::SelectSmallerSyntaxNode",
+      "ctrl-super-alt-home": "editor::SelectSmallerSyntaxNode",
+      "ctrl-super-alt-end": "editor::SelectLargerSyntaxNode",
+      "ctrl-super-alt-pageup": "editor::SelectPreviousSyntaxNode",
+      "ctrl-super-alt-pagedown": "editor::SelectNextSyntaxNode",
       "ctrl-d": [
         "editor::SelectNext",
         {
@@ -200,10 +215,19 @@
       "ctrl-super-alt-h": "editor::DeleteToPreviousSubwordStart",
       "ctrl-super-alt-delete": "editor::DeleteToNextSubwordEnd",
       "ctrl-super-alt-d": "editor::DeleteToNextSubwordEnd",
+      "ctrl-super-alt-left": "editor::MoveToPreviousSubwordStart",
       "ctrl-super-alt-b": "editor::MoveToPreviousSubwordStart",
+      "ctrl-super-alt-right": "editor::MoveToNextSubwordEnd",
       "ctrl-super-alt-f": "editor::MoveToNextSubwordEnd",
+      "ctrl-super-alt-shift-left": "editor::SelectToPreviousSubwordStart",
       "ctrl-super-alt-shift-b": "editor::SelectToPreviousSubwordStart",
-      "ctrl-super-alt-shift-f": "editor::SelectToNextSubwordEnd"
+      "ctrl-super-alt-shift-right": "editor::SelectToNextSubwordEnd",
+      "ctrl-super-alt-shift-f": "editor::SelectToNextSubwordEnd",
+      "alt-g b": null,
+      "alt-g m": null,
+      "alt-g r": null,
+      "alt-.": null,
+      "alt-,": null
     }
   },
   {
@@ -232,6 +256,22 @@
       "ctrl-end": "editor::MoveToStartOfNextExcerpt",
       "ctrl-shift-home": "editor::SelectToStartOfExcerpt",
       "ctrl-shift-end": "editor::SelectToStartOfNextExcerpt"
+    }
+  },
+  {
+    "context": "Editor && mode == full && edit_prediction",
+    "bindings": {
+      "alt-l": "editor::NextEditPrediction",
+      "alt-shift-l": "editor::PreviousEditPrediction",
+      "alt-]": null,
+      "alt-[": null
+    }
+  },
+  {
+    "context": "Editor && !edit_prediction",
+    "bindings": {
+      "alt-l": "editor::ShowEditPrediction",
+      "alt-\\": null
     }
   },
   {
@@ -268,7 +308,8 @@
     "bindings": {
       "ctrl-y": "agent::Keep",
       "ctrl-alt-y": "agent::Keep",
-      "ctrl-alt-z": "agent::Reject"
+      "ctrl-alt-z": "agent::Reject",
+      "alt-y": null
     }
   },
   {
@@ -277,7 +318,8 @@
       "ctrl-y": "agent::Keep",
       "ctrl-alt-y": "agent::Keep",
       "ctrl-alt-z": "agent::Reject",
-      "ctrl-super-shift-r": "agent::OpenAgentDiff"
+      "ctrl-super-shift-r": "agent::OpenAgentDiff",
+      "alt-y": null
     }
   },
   {
@@ -292,7 +334,8 @@
         {
           "select_last": true
         }
-      ]
+      ],
+      "alt-shift-i": null
     }
   },
   {
@@ -314,15 +357,16 @@
       "ctrl-super--": "pane::GoBack",
       "ctrl-alt-l": "agent::ManageSkills",
       "ctrl-alt-/": "agent::ToggleModelSelector",
+      "alt-l": "agent::CycleFavoriteModels",
       "ctrl-alt-y": "agent::AllowAlways",
       "ctrl-y": "agent::AllowOnce",
       "ctrl-alt-z": "agent::RejectOnce",
-      "home": "agent::ScrollOutputToTop",
-      "end": "agent::ScrollOutputToBottom",
       "ctrl-super-pageup": "agent::ScrollOutputPageUp",
       "ctrl-super-pagedown": "agent::ScrollOutputPageDown",
       "ctrl-super-home": "agent::ScrollOutputToTop",
       "ctrl-super-end": "agent::ScrollOutputToBottom",
+      "ctrl-super-alt-up": "agent::ScrollOutputLineUp",
+      "ctrl-super-alt-down": "agent::ScrollOutputLineDown",
       "ctrl-super-alt-pageup": "agent::ScrollOutputToPreviousMessage",
       "ctrl-super-alt-pagedown": "agent::ScrollOutputToNextMessage",
       "ctrl-f": "agent::ToggleSearch",
@@ -330,7 +374,12 @@
       "ctrl-shift-g": "agent::SelectPreviousThreadMatch",
       "ctrl-alt-c": "search::ToggleCaseSensitive",
       "ctrl-alt-w": "search::ToggleWholeWord",
-      "ctrl-alt-x": "search::ToggleRegex"
+      "ctrl-alt-x": "search::ToggleRegex",
+      "alt-shift-q": null,
+      "alt-shift-x": null,
+      "alt-c": null,
+      "alt-w": null,
+      "alt-r": null
     }
   },
   {
@@ -348,6 +397,8 @@
       "ctrl-super-pagedown": "agent::ScrollOutputPageDown",
       "ctrl-super-home": "agent::ScrollOutputToTop",
       "ctrl-super-end": "agent::ScrollOutputToBottom",
+      "ctrl-super-alt-up": "agent::ScrollOutputLineUp",
+      "ctrl-super-alt-down": "agent::ScrollOutputLineDown",
       "ctrl-super-alt-pageup": "agent::ScrollOutputToPreviousMessage",
       "ctrl-super-alt-pagedown": "agent::ScrollOutputToNextMessage",
       "ctrl-super-shift-r": "agent::OpenAgentDiff",
@@ -355,11 +406,17 @@
       "ctrl-enter": "agent::ChatWithFollow",
       "ctrl-shift-enter": "agent::SendImmediately",
       "ctrl-shift-backspace": "agent::RemoveFirstQueuedMessage",
-      "ctrl-super-e": "agent::EditFirstQueuedMessage",
       "ctrl-super-s": "agent::ToggleSteerFirstQueuedMessage",
       "ctrl-alt-backspace": "agent::ClearMessageQueue",
+      "alt-l": "agent::CycleFavoriteModels",
       "ctrl-super-;": "agent::OpenAddContextMenu",
-      "ctrl-super-'": "agent::CycleThinkingEffort"
+      "ctrl-super-'": "agent::CycleThinkingEffort",
+      "ctrl-super-alt-]": "agent::CycleResponseSpeed",
+      "ctrl-shift-d": "debug_panel::ToggleFocus",
+      "ctrl-alt-s": "workspace::SaveAll",
+      "ctrl-y": "agent::AllowOnce",
+      "ctrl-alt-y": "agent::AllowAlways",
+      "ctrl-alt-z": "agent::RejectOnce"
     }
   },
   {
@@ -476,7 +533,6 @@
           "close_pinned": false
         }
       ],
-      "ctrl-super-alt-w": "workspace::CloseInactiveTabsAndPanes",
       "ctrl-f": "project_search::ToggleFocus",
       "ctrl-g": "search::SelectNextMatch",
       "ctrl-shift-g": "search::SelectPreviousMatch",
@@ -524,7 +580,20 @@
       "ctrl-super-0": "pane::ActivateLastItem",
       "ctrl-super--": "pane::GoBack",
       "ctrl-super-_": "pane::GoForward",
-      "ctrl-shift-f": "pane::DeploySearch"
+      "ctrl-shift-f": "pane::DeploySearch",
+      "alt-1": null,
+      "alt-2": null,
+      "alt-3": null,
+      "alt-4": null,
+      "alt-5": null,
+      "alt-6": null,
+      "alt-7": null,
+      "alt-8": null,
+      "alt-9": null,
+      "alt-0": null,
+      "alt-c": null,
+      "alt-w": null,
+      "alt-r": null
     }
   },
   {
@@ -628,17 +697,28 @@
       "ctrl-super-tab": "tab_switcher::Toggle",
       "ctrl-super-shift-g": "git_panel::ToggleFocus",
       "escape": "workspace::Unfollow",
-      "ctrl-k home": "workspace::ActivatePaneLeft",
-      "ctrl-k end": "workspace::ActivatePaneRight",
       "ctrl-k ctrl-home": "workspace::ActivatePaneUp",
       "ctrl-k ctrl-end": "workspace::ActivatePaneDown",
-      "ctrl-super-alt-w": "workspace::CloseActiveDock"
+      "ctrl-super-alt-w": "workspace::CloseActiveDock",
+      "alt-1": null,
+      "alt-2": null,
+      "alt-3": null,
+      "alt-4": null,
+      "alt-5": null,
+      "alt-6": null,
+      "alt-7": null,
+      "alt-8": null,
+      "alt-9": null,
+      "alt-t": null,
+      "alt-shift-t": null,
+      "alt-shift-r": null
     }
   },
   {
     "context": "Workspace && !Terminal",
     "bindings": {
       "ctrl-n": "workspace::NewFile",
+      "ctrl-shift-r": "task::Spawn",
       "ctrl-alt-r": [
         "task::Rerun",
         {
@@ -681,7 +761,6 @@
           "select_last": true
         }
       ],
-      "ctrl-super-up": "menu::SelectPrevious",
       "ctrl-super-down": "menu::SelectNext"
     }
   },
@@ -694,14 +773,19 @@
   {
     "context": "Editor && edit_prediction",
     "bindings": {
-      "ctrl-super-end": "editor::AcceptNextWordEditPrediction"
+      "alt-l": "editor::AcceptEditPrediction",
+      "ctrl-super-alt-end": "editor::AcceptNextWordEditPrediction",
+      "ctrl-super-alt-pagedown": "editor::AcceptNextLineEditPrediction",
+      "alt-k": null,
+      "alt-j": null
     }
   },
   {
     "context": "Editor && (showing_code_actions || showing_completions)",
     "bindings": {
       "ctrl-super-p": "editor::ContextMenuPrevious",
-      "ctrl-super-n": "editor::ContextMenuNext"
+      "ctrl-super-n": "editor::ContextMenuNext",
+      "ctrl-p": "file_finder::Toggle"
     }
   },
   {
@@ -714,9 +798,7 @@
   {
     "context": "DebuggerHoverMenu",
     "bindings": {
-      "escape": "menu::Cancel",
-      "home": "menu::SelectFirst",
-      "end": "menu::SelectLast"
+      "escape": "menu::Cancel"
     }
   },
   {
@@ -731,6 +813,7 @@
     "context": "InlineAssistant > Editor",
     "bindings": {
       "ctrl-alt-/": "agent::ToggleModelSelector",
+      "alt-l": "agent::CycleFavoriteModels",
       "ctrl-super-[": "agent::CyclePreviousInlineAssist",
       "ctrl-super-]": "agent::CycleNextInlineAssist",
       "ctrl-shift-enter": "inline_assistant::ThumbsUpResult",
@@ -764,9 +847,9 @@
   {
     "context": "ProjectPanel",
     "bindings": {
-      "home": "project_panel::CollapseAllEntries",
+      "ctrl-left": "project_panel::CollapseAllEntries",
       "right": "project_panel::ExpandSelectedEntry",
-      "end": "project_panel::ExpandAllEntries",
+      "ctrl-right": "project_panel::ExpandAllEntries",
       "ctrl-n": "project_panel::NewFile",
       "ctrl-d": "project_panel::Duplicate",
       "ctrl-c": "project_panel::Copy",
@@ -867,7 +950,8 @@
         {
           "skip_prompt": true
         }
-      ]
+      ],
+      "alt-y": null
     }
   },
   {
@@ -881,7 +965,6 @@
     "bindings": {
       "ctrl-enter": "git::Commit",
       "ctrl-shift-enter": "git::Amend",
-      "ctrl-super-y": "git::StageAll",
       "ctrl-super-shift-y": "git::UnstageAll",
       "ctrl-alt-z": "git::RestoreAndNext"
     }
@@ -890,7 +973,8 @@
     "context": "CommitEditor > Editor",
     "bindings": {
       "ctrl-enter": "git::Commit",
-      "ctrl-shift-enter": "git::Amend"
+      "ctrl-shift-enter": "git::Amend",
+      "alt-l": "git::GenerateCommitMessage"
     }
   },
   {
@@ -898,7 +982,8 @@
     "bindings": {
       "escape": "menu::Cancel",
       "ctrl-enter": "git::Commit",
-      "ctrl-shift-enter": "git::Amend"
+      "ctrl-shift-enter": "git::Amend",
+      "alt-l": "git::GenerateCommitMessage"
     }
   },
   {
@@ -950,7 +1035,6 @@
     "context": "TabSwitcher",
     "bindings": {
       "ctrl-super-shift-tab": "menu::SelectPrevious",
-      "ctrl-super-up": "menu::SelectPrevious",
       "ctrl-super-down": "menu::SelectNext",
       "ctrl-super-backspace": "tab_switcher::CloseSelectedItem"
     }
@@ -965,7 +1049,6 @@
   {
     "context": "Terminal",
     "bindings": {
-      "ctrl-.": "terminal::ShowCharacterPalette",
       "ctrl-c": "terminal::Copy",
       "ctrl-v": "terminal::Paste",
       "ctrl-super-v": [
@@ -993,11 +1076,11 @@
         "terminal::SendKeystroke",
         "ctrl-k"
       ],
-      "end": [
+      "ctrl-right": [
         "terminal::SendKeystroke",
         "ctrl-e"
       ],
-      "home": [
+      "ctrl-left": [
         "terminal::SendKeystroke",
         "ctrl-a"
       ],
@@ -1034,8 +1117,24 @@
       "shift-up": "terminal::ScrollLineUp",
       "shift-down": "terminal::ScrollLineDown",
       "ctrl-super-shift-space": "terminal::ToggleViMode",
+      "ctrl-super-alt-up": "pane::SplitUp",
+      "ctrl-super-alt-down": "pane::SplitDown",
+      "ctrl-super-alt-left": "pane::SplitLeft",
+      "ctrl-super-alt-right": "pane::SplitRight",
       "ctrl-d": "pane::SplitRight",
       "ctrl-alt-r": "terminal::RerunTask",
+      "ctrl-b": "workspace::ToggleLeftDock",
+      "ctrl-o": "workspace::Open",
+      "ctrl-w": [
+        "pane::CloseActiveItem",
+        {
+          "close_pinned": false
+        }
+      ],
+      "ctrl-r": "workspace::ToggleRightDock",
+      "ctrl-shift-f": "pane::DeploySearch",
+      "alt-.": null,
+      "alt-t": null,
       "ctrl-super-a": [
         "terminal::SendKeystroke",
         "ctrl-a"
@@ -1152,16 +1251,72 @@
         "terminal::SendKeystroke",
         "ctrl-space"
       ],
-      "ctrl-b": "workspace::ToggleLeftDock",
-      "ctrl-o": "workspace::Open",
-      "ctrl-q": "zed::Quit",
-      "ctrl-w": [
-        "pane::CloseActiveItem",
-        {
-          "close_pinned": false
-        }
+      "ctrl-e": [
+        "terminal::SendText",
+        ""
       ],
-      "ctrl-r": "workspace::ToggleRightDock",
+      "ctrl-q": "zed::Quit",
+      "ctrl-i": [
+        "terminal::SendText",
+        ""
+      ],
+      "ctrl-l": [
+        "terminal::SendText",
+        ""
+      ],
+      "ctrl-u": [
+        "terminal::SendText",
+        ""
+      ],
+      "ctrl-x": [
+        "terminal::SendText",
+        ""
+      ],
+      "ctrl-y": [
+        "terminal::SendText",
+        ""
+      ],
+      "ctrl-z": [
+        "terminal::SendText",
+        ""
+      ],
+      "ctrl-[": [
+        "terminal::SendText",
+        ""
+      ],
+      "ctrl-]": [
+        "terminal::SendText",
+        ""
+      ],
+      "ctrl-\\": [
+        "terminal::SendText",
+        ""
+      ],
+      "ctrl-/": [
+        "terminal::SendText",
+        ""
+      ],
+      "ctrl-@": [
+        "terminal::SendText",
+        ""
+      ],
+      "ctrl-^": [
+        "terminal::SendText",
+        ""
+      ],
+      "ctrl-space": [
+        "terminal::SendText",
+        ""
+      ],
+      "ctrl-shift-w": "workspace::CloseWindow",
+      "ctrl-enter": [
+        "terminal::SendText",
+        ""
+      ],
+      "ctrl-shift-r": [
+        "terminal::SendText",
+        ""
+      ],
       "ctrl-t": "workspace::NewTerminal",
       "ctrl-1": [
         "pane::ActivateItem",
@@ -1259,7 +1414,11 @@
       "ctrl-1": "new_process_modal::ActivateTaskTab",
       "ctrl-2": "new_process_modal::ActivateDebugTab",
       "ctrl-3": "new_process_modal::ActivateAttachTab",
-      "ctrl-4": "new_process_modal::ActivateLaunchTab"
+      "ctrl-4": "new_process_modal::ActivateLaunchTab",
+      "alt-1": null,
+      "alt-2": null,
+      "alt-3": null,
+      "alt-4": null
     }
   },
   {
@@ -1279,7 +1438,8 @@
       "ctrl-k": "keymap_editor::OpenCreateKeybindingModal",
       "ctrl-c": "keymap_editor::CopyAction",
       "ctrl-shift-c": "keymap_editor::CopyContext",
-      "ctrl-e": "zed::OpenKeymapFile"
+      "ctrl-e": "zed::OpenKeymapFile",
+      "alt-c": null
     }
   },
   {
@@ -1292,7 +1452,8 @@
   {
     "context": "Onboarding",
     "bindings": {
-      "ctrl-enter": "onboarding::Finish"
+      "ctrl-enter": "onboarding::Finish",
+      "alt-l": "onboarding::SignIn"
     }
   },
   {
@@ -1387,9 +1548,7 @@
   {
     "context": "SettingsWindow > NavigationMenu",
     "bindings": {
-      "right": "settings_editor::ExpandNavEntry",
-      "home": "settings_editor::FocusFirstNavEntry",
-      "end": "settings_editor::FocusLastNavEntry"
+      "right": "settings_editor::ExpandNavEntry"
     }
   },
   {
@@ -1416,7 +1575,9 @@
     "context": "GitPicker",
     "bindings": {
       "ctrl-1": "git_picker::ActivateBranchesTab",
-      "ctrl-2": "git_picker::ActivateStashTab"
+      "ctrl-2": "git_picker::ActivateStashTab",
+      "alt-1": null,
+      "alt-2": null
     }
   },
   {
@@ -1432,6 +1593,7 @@
       "ctrl-enter": "notebook::Run",
       "ctrl-shift-enter": "notebook::RunAll",
       "alt-down": "notebook::MoveCellDown",
+      "ctrl-shift-r": "notebook::RestartKernel",
       "ctrl-c": "notebook::InterruptKernel"
     }
   },
@@ -1447,6 +1609,7 @@
       "ctrl-enter": "notebook::Run",
       "ctrl-shift-enter": "notebook::RunAll",
       "alt-down": "notebook::MoveCellDown",
+      "ctrl-shift-r": "notebook::RestartKernel",
       "escape": "notebook::EnterCommandMode"
     }
   },
@@ -1471,20 +1634,6 @@
           "direction": "right"
         }
       ],
-      "home": [
-        "tabular_data::MoveFocusedCell",
-        {
-          "direction": "left",
-          "unit": "edge"
-        }
-      ],
-      "end": [
-        "tabular_data::MoveFocusedCell",
-        {
-          "direction": "right",
-          "unit": "edge"
-        }
-      ],
       "ctrl-home": [
         "tabular_data::MoveFocusedCell",
         {
@@ -1496,6 +1645,20 @@
         "tabular_data::MoveFocusedCell",
         {
           "direction": "down",
+          "unit": "edge"
+        }
+      ],
+      "ctrl-left": [
+        "tabular_data::MoveFocusedCell",
+        {
+          "direction": "left",
+          "unit": "edge"
+        }
+      ],
+      "ctrl-right": [
+        "tabular_data::MoveFocusedCell",
+        {
+          "direction": "right",
           "unit": "edge"
         }
       ],
@@ -1525,7 +1688,50 @@
           "unit": "edge"
         }
       ],
+      "ctrl-shift-left": [
+        "tabular_data::ExtendSelection",
+        {
+          "direction": "left",
+          "unit": "edge"
+        }
+      ],
+      "ctrl-shift-right": [
+        "tabular_data::ExtendSelection",
+        {
+          "direction": "right",
+          "unit": "edge"
+        }
+      ],
       "escape": "tabular_data::ClearSelection"
+    }
+  },
+  {
+    "context": "(Picker && with_preview) > Editor",
+    "bindings": {
+      "ctrl-tab": "picker::SetPreviewRight",
+      "ctrl-shift-down": "picker::SetPreviewBelow",
+      "ctrl-shift-up": "picker::SetPreviewHidden"
+    }
+  },
+  {
+    "context": "FileFinder || (FileFinder > Picker > Editor) || (FileFinder > Picker > menu)",
+    "bindings": {
+      "ctrl-k": "pane::SplitUp"
+    }
+  },
+  {
+    "context": "TextFinder || (TextFinder > Picker > Editor) || (TextFinder > Picker > menu)",
+    "bindings": {
+      "ctrl-alt-[": "text_finder::Fold",
+      "ctrl-alt-]": "text_finder::Unfold",
+      "ctrl-shift-enter": "text_finder::ToggleFoldAll",
+      "ctrl-k": "pane::SplitUp"
+    }
+  },
+  {
+    "context": "Editor && !agent_diff",
+    "bindings": {
+      "alt-y": null
     }
   }
 ]

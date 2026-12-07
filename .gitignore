@@ -1,4 +1,5 @@
 browser-extension/dist/
 *.bak-*
 zed/generator/default-*.json
+zed/generator/specific-overrides*.json
 __pycache__/

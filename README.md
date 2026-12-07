@@ -1,6 +1,6 @@
 # mackeyd
 
-macOS keyboard behaviour on Debian 13 + GNOME, built on [keyd](https://github.com/rvaiya/keyd).
+macOS keyboard behaviour on Debian 13 + GNOME, built on [keyd](https://github.com/rvaiya/keyd). Also works on Ubuntu 24.04+.
 
 | Physical key | Acts as |
 |---|---|
@@ -10,49 +10,78 @@ macOS keyboard behaviour on Debian 13 + GNOME, built on [keyd](https://github.co
 
 ## Install
 
+Run the following and then reboot:
+
 ```sh
 git clone git@github.com:yiannis-had/mackeyd.git && bash mackeyd/install.sh
 ```
 
-Then log out and back in. Also works on Ubuntu 24.04+, where the script adds the [keyd PPA](https://launchpad.net/~keyd-team/+archive/ubuntu/ppa) if apt has no keyd.
-
-Run it as your normal user (it uses sudo). It is safe to re-run, and the config files it overwrites are backed up as `*.bak-<timestamp>`. It:
+Run it as your normal user. It is safe to re-run, and the config files it overwrites are backed up as `*.bak-<timestamp>`. It:
 
 1. installs `keyd` and `keyd-application-mapper` and adds you to the `keyd` group (needed for per-app rules),
 2. installs `keyd/default.conf` to `/etc/keyd/` and `keyd/app.conf` to `~/.config/keyd/`,
-3. removes GNOME's Ctrl+Super shortcuts (see [Zed](#zed)); running `~/.config/mackeyd/gsettings.bak-<timestamp>.sh` puts them back,
+3. removes GNOME's Ctrl + Super shortcuts (see [Zed](#zed)); running `~/.config/mackeyd/gsettings.bak-<timestamp>.sh` puts them back,
 4. generates a Zed keymap for your Zed version (or uses `zed/keymap.json`) and installs it to `~/.config/zed/`,
 5. builds the browser extension,
 6. installs and enables keyd's GNOME extension (see [below](#gnome-extension)).
 
-### Browser extension
+## Shortcuts
 
-keyd can't tell whether a text field is focused, so in browsers ⌘ + ← / ⌘ + → is sent as a Ctrl + Home/End. The extension turns that into Back/Forward, except in text fields, where it stays line start/end. Its popup shows what the last press did and has per-site settings.
+Most ⌘ shortcuts are the app's Ctrl shortcut (⌘ + C, ⌘ + T, ⌘ + ⇧ + Z, ...).
 
-- **Chrome:** `chrome://extensions` → Developer mode → *Load unpacked* → `browser-extension/dist/chrome`.
-- **Firefox:** `about:addons` → gear → *Install Add-on From File* → `browser-extension/dist/mac-nav.xpi`. It's unsigned: Firefox ESR, Developer Edition and Nightly need `xpinstall.signatures.required` set to `false` in `about:config` first. Regular Firefox can only load it until restart (`about:debugging` → *Load Temporary Add-on*).
+<details>
+<summary>All shortcuts</summary>
 
-### GNOME extension
+| Keys | Does |
+|---|---|
+| ⌘ + Space, ⌃ + ↑ | Activities overview (search, like Spotlight / Mission Control) |
+| ⌘ + Tab | switch apps (Tab / ⇧ + Tab / \` move, Q quits the app) |
+| ⌘ + \` | switch windows of the app (⇧ goes back) |
+| ⌘ + Q | close the window |
+| ⌘ + H / ⌘ + M | minimize |
+| ⌘ + ← / → / ↑ / ↓ | start / end of line, top / bottom of document (add ⇧ to select) |
+| ⌘ + ⌫ / ⌘ + Delete | delete to line start / end |
+| ⌥ + ← / → | previous / next word (add ⇧ to select) |
+| ⌥ + ⌫ / ⌥ + Delete | delete previous / next word |
+| ⌥ + ↑ / ↓ | move line (editors) |
+| ⌥ + A / S | app grid / quick settings (GNOME's Super keys) |
+| ⌘ + ⌥ + ← / →, ⌘ + ⇧ + [ / ] | previous / next tab |
+| ⌘ + ⇧ + 3 | screenshot of the screen |
+| ⌘ + ⇧ + 4 / 5 | screenshot tool (area, window, screen recording) |
+| ⌃ + ⌘ + Q, ⌥ + L | lock |
+| ⌃ + ⌘ + F | fullscreen |
+| ⌃ + ⌘ + Space | emoji (GTK apps) |
+| ⌃ + ← / → | previous / next workspace (add ⇧ to move the window) |
 
-keyd's GNOME extension reports the focused window and starts `keyd-application-mapper`, which applies `app.conf`. The copy here is keyd 2.5.0's (what Debian and Ubuntu ship), patched to:
+Per app (see `keyd/app.conf`):
+- **Terminals** (GNOME Terminal, Ptyxis, Console): ⌘ + C / V / T / W / N / F copy, paste, new tab, close, new window, find; ⌘ + K clears; ⌘ + = zooms; ⌘ + ⇧ + [ / ], ⌘ + ⌥ + ← / → and ⌘ + 1–9 switch tabs; ⌘ or ⌥ arrows / ⌫ / Delete edit the line or word.
+- **Chrome / Chromium:** ⌘ + [ / ] Back / Forward, ⌘ + Q quits.
+- **Firefox / LibreWolf:** ⌘ + [ / ] Back / Forward, ⌘ + 1–9 switch tabs, ⌘ + Q quits.
+- **Slack:** ⌘ + [ / ] history, ⌘ + Q quits.
+- **Spotify:** ⌘ + [ / ] and ⌘ + ← / → Back / Forward, ⌘ + Q quits.
+- **Files:** ⌘ + [ / ] Back / Forward, ⌘ + ↑ parent folder, ⌘ + ↓ open, ⌘ + ⌫ trash, ⌘ + I properties, ⌘ + ⇧ + G go to folder, ⌘ + ⇧ + . hidden files, ⌘ + ⇧ + [ / ] and ⌘ + ⌥ + ← / → switch tabs.
+- **Zed:** ⌘ + Q quits; see [Zed](#zed).
+
+</details>
+
+## GNOME extension
+
+keyd's GNOME extension reports the focused window and starts `keyd-application-mapper`, which applies `app.conf`. The copy here is keyd 2.5.0's, patched to:
 - also load on GNOME 47–51,
 - disconnect its signal handlers on disable (the original added duplicates on every lock/unlock),
 - not throw an error when a system dialog opens (GNOME 47+),
-- stop only the mapper it started.
+- stop only the mapper it started,
+- re-send the focused window after a screenshot or system dialog,
+- show a notification if the mapper stops.
 
 To check it: `gnome-extensions info keyd` should show `State: ACTIVE`. Mapper errors go to `~/.config/keyd/app.log`.
 
-## Layout
+## Browser extension
 
-```
-browser-extension/   ⌘ + ← / ⌘ + → Back/Forward extension (Chrome, Firefox)
-gnome-extension/     keyd's window-tracking extension, patched
-install.sh           installer
-keyd/app.conf        per-app rules (Terminal, Chrome, Firefox, Slack, Spotify, Files, Zed)
-keyd/default.conf    global layers: ⌘, ⌥, combinations, app switcher, Zed's layers
-zed/generator/       generate.py, which writes zed/keymap.json, and its tests
-zed/keymap.json      generated Zed keymap for Zed 1.31.0
-```
+keyd can't tell whether a text field is focused, so in browsers ⌘ + ← / → is sent as a Right Ctrl tap + Home / End. The extension turns that into Back / Forward, except in text fields, where it stays line start / end. Its popup shows what the last press did and has per-site settings.
+
+- **Chrome:** `chrome://extensions` → Developer mode → *Load unpacked* → `browser-extension/dist/chrome`.
+- **Firefox:** `about:addons` → gear → *Install Add-on From File* → `browser-extension/dist/mac-nav.xpi`. It's unsigned: Firefox ESR, Developer Edition and Nightly need `xpinstall.signatures.required` set to `false` in `about:config` first. Regular Firefox can only load it until restart (`about:debugging` → *Load Temporary Add-on*).
 
 ## Zed
 
@@ -62,22 +91,70 @@ Zed has an editor and a terminal in one window, so ⌘, ⌥ and ⌃ must reach i
 |---|---|---|---|
 | ⌘ | Alt | Ctrl | `ctrl-x` |
 | ⌥ | Super | Alt | `alt-x` |
-| ⌃ | Ctrl | Ctrl+Super | `ctrl-super-x` |
+| ⌃ | Ctrl | Ctrl + Super | `ctrl-super-x` |
 
-Because Ctrl+Super stands for real Ctrl, `install.sh` removes GNOME's Ctrl+Super shortcuts, such as opening a new window of dock app 1–9 (and Show Desktop on Ubuntu).
+Because Ctrl + Super stands for real Ctrl, `install.sh` removes GNOME's Ctrl + Super shortcuts, such as opening a new window of dock app 1–9 (and Show Desktop on Ubuntu).
 
-The keymap adds the Mac bindings Zed's Linux keymap lacks. It also makes the terminal panel work like GNOME Terminal:
-- ⌘ + T opens a new tab and ⌘ + W closes it,
-- ⌘ + C / ⌘ + V copy and paste, and ⌘ + K clears,
-- ⌘ + 1–9 select a terminal,
-- real Ctrl+letter goes to the shell.
+The keymap adds the Mac bindings Zed's Linux keymap lacks, and makes the terminal panel work like GNOME Terminal: ⌘ + T / W open and close tabs, ⌘ + C / V copy and paste, ⌘ + K clears, ⌘ + 1–9 select a terminal, ⌘ keys Zed doesn't use do nothing, and real Ctrl + letter goes to the shell. ⌥ + Tab is sent as ⌥ + L, because GNOME owns Alt + Tab.
 
-`zed/generator/generate.py` builds it from Zed's own macOS and Linux keymaps and the keyd configs in this repo. To redo it by hand after editing `keyd/*.conf` or updating Zed (needs Python 3.12+):
+Because ⌃ is sent as Ctrl + Super (Super on its own belongs to GNOME), ⌃ + ⌘ + key acts as ⌃ + key in Zed, and ⌃ + ⌥ + ⌘ + key as ⌃ + ⌥ + key. The few shortcuts lost this way are in the command palette.
+
+<details>
+<summary>Regenerate the keymap</summary>
+
+`zed/generator/generate.py` builds it from Zed's own macOS and Linux keymaps and the keyd configs in this repo. To redo it after editing `keyd/*.conf` or updating Zed (needs Python 3.12+):
 
 ```sh
 cd zed/generator
 v=v$(zed --version | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1)
-for os in macos linux; do curl -fsSLO "https://raw.githubusercontent.com/zed-industries/zed/$v/assets/keymaps/default-$os.json"; done
+for f in default-macos default-linux specific-overrides-macos specific-overrides; do curl -fsSLO "https://raw.githubusercontent.com/zed-industries/zed/$v/assets/keymaps/$f.json"; done
 python3 -m unittest                            # tests the keyd model and the generated shortcuts
-python3 generate.py ~/.config/zed/keymap.json  # without an argument it writes ../keymap.json
+python3 generate.py && cp ../keymap.json ~/.config/zed/   # -v lists skipped shortcuts
 ```
+
+</details>
+
+## Layout
+
+```
+browser-extension/   ⌘ + ← / → Back / Forward extension (Chrome, Firefox)
+gnome-extension/     keyd's window-tracking extension, patched
+install.sh           installer
+keyd/app.conf        per-app rules (terminals, browsers, Slack, Spotify, Files, Zed)
+keyd/default.conf    global layers: ⌘, ⌥, combinations, app switcher, Zed's layers
+zed/generator/       generate.py, which writes the Zed keymap, and its tests
+zed/keymap.json      Zed keymap install.sh falls back to if it can't generate one
+```
+
+## Updating and uninstalling
+
+To update: `git pull` and run `install.sh` again. It overwrites `~/.config/keyd/app.conf` and `~/.config/zed/keymap.json`, keeping the old ones as `*.bak-<timestamp>`.
+
+<details>
+<summary>Uninstall</summary>
+
+```sh
+gnome-extensions disable keyd; rm -rf ~/.local/share/gnome-shell/extensions/keyd
+sudo rm /etc/keyd/default.conf && sudo systemctl restart keyd   # or: sudo apt remove keyd keyd-application-mapper
+rm ~/.config/keyd/app.conf ~/.config/zed/keymap.json             # or restore the *.bak-<timestamp> copies
+sh ~/.config/mackeyd/gsettings.bak-<timestamp>.sh                # GNOME's Ctrl + Super shortcuts, if any were removed
+```
+
+Then remove the browser extension and log out and back in.
+
+</details>
+
+## Adding an app
+
+<details>
+<summary>Find the window class and add a section</summary>
+
+Add a section to `keyd/app.conf` and re-run `install.sh`. The section name is the app's window class, lowercased, with dots and symbols as `-`. To find it:
+
+```sh
+pkill -f keyd-application-mapper; keyd-application-mapper -v   # switch to the app, read "Active window: <class>|<title>"
+```
+
+Press Ctrl + C when done, then `gnome-extensions disable keyd && gnome-extensions enable keyd` to start the mapper again.
+
+</details>
