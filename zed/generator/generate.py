@@ -31,6 +31,7 @@ KEYD_MAIN = HERE / '../../keyd/default.conf'
 KEYD_APPS = HERE / '../../keyd/app.conf'
 ZED_SECTION = '[dev-zed-zed*]'
 # Zed's keymaps, each OS's specific overrides loaded after its defaults, like in Zed.
+# Zed's default base_keymap ("Zed") adds none; another one (VS Code, JetBrains, ...) isn't modelled.
 MAC_KEYMAPS = [HERE / 'default-macos.json', HERE / 'specific-overrides-macos.json']
 LINUX_KEYMAPS = [HERE / 'default-linux.json', HERE / 'specific-overrides.json']
 OUTPUT = HERE / '../keymap.json'
@@ -333,6 +334,21 @@ def build_keymap(keyd: Keyd, mac: Bindings, linux: Bindings) -> tuple[Keymap, li
     # ⌘ G (next match, bound on the pane). Mac's go to line is ⌃ G, already bound.
     keymap.setdefault('Editor && mode == full', {})['ctrl-g'] = 'search::SelectNextMatch'
 
+    # Linux's context-free Ctrl+Alt+L (LSP menu) counts as deepest, so it beats Mac's ⌘ ⌥ L
+    # in the search bars and the agent. Bind those for the focused element, which ties with
+    # it and wins as a user binding. With no search bar open, toggling the selection passes
+    # the key on, so the LSP menu still opens.
+    for context, mac_context in (('BufferSearchBar > Editor', 'BufferSearchBar'), ('ProjectSearchBar > Editor', 'Pane'),
+                                 ('Pane > Terminal', 'Pane'), ('AcpThread > Editor', 'AcpThread')):
+        if (mac_context, 'ctrl-alt-l') in chosen:
+            keymap.setdefault(context, {})['ctrl-alt-l'] = chosen[(mac_context, 'ctrl-alt-l')][1]
+
+    # Linux binds Ctrl+Shift+J (join lines) in every editor, which beats Mac's ⌘ ⇧ J (search
+    # filters) in project search. Bind that for the editors inside project search.
+    for context in ('ProjectSearchView', 'ProjectSearchBar'):
+        if (context, 'ctrl-shift-j') in chosen:
+            keymap.setdefault(f'{context} > Editor', {})['ctrl-shift-j'] = chosen[(context, 'ctrl-shift-j')][1]
+
     add_terminal_rules(keymap, mac, linux)
     return keymap, skipped, notes
 
@@ -391,9 +407,27 @@ def add_terminal_rules(keymap: Keymap, mac: Bindings, linux: Bindings) -> None:
 # A terminal binding that sends nothing (null would let the key reach the shell).
 SWALLOW: Action = ['terminal::SendText', '']
 
-# Linux Zed's context-free ⌃ N / ⌃ P / Ctrl+O, which arrive here as ⌘ N / ⌘ P / ⌘ O and
-# would beat the workspace's new file / file finder / open in lists and pickers.
-UNBIND = {'ctrl-n': 'menu::SelectNext', 'ctrl-p': 'menu::SelectPrevious', 'ctrl-o': 'workspace::OpenFiles'}
+# Linux Zed bindings to remove, by context. Writing a Mac binding over one isn't
+# enough: when the Mac action has nothing to do, Zed falls back to the default.
+UNBIND: dict[str, dict[str, Action]] = {
+    # Context-free ⌃ N / ⌃ P / Ctrl+O, which arrive here as ⌘ N / ⌘ P / ⌘ O and would
+    # beat the workspace's new file / file finder / open in lists and pickers.
+    '': {'ctrl-n': 'menu::SelectNext', 'ctrl-p': 'menu::SelectPrevious', 'ctrl-o': 'workspace::OpenFiles'},
+    # Ctrl+G go to line: ⌘ G with no search to step through would open it. Mac's is ⌃ G.
+    'Editor && mode == full': {'ctrl-g': 'go_to_line::Toggle'},
+    # Linux copies of Mac ⌃ shortcuts (whose Mac versions arrive here as Ctrl+Super and are
+    # bound), sitting on ⌘ keys Mac uses there. ⌘ N is new file, not the next completion (⌃ N):
+    'Editor && (showing_code_actions || showing_completions)': {'ctrl-n': 'editor::ContextMenuNext'},
+    # ⌘ ↩ searches in a new tab, not a newline (⌃ ↩):
+    'ProjectSearchBar && !in_replace > Editor': {'ctrl-enter': 'editor::Newline'},
+    # ⌘ R toggles the right dock, not diagnostics refresh (⌃ R):
+    'Diagnostics': {'ctrl-r': 'diagnostics::ToggleDiagnosticsRefresh'},
+    # ⌘ - zooms out, not back (⌃ -):
+    'AcpThread': {'ctrl--': 'pane::GoBack'},
+    # ⌘ ⇧ R runs a task, not the agent diff (⌃ ⇧ R):
+    'AcpThread > Editor': {'ctrl-shift-r': 'agent::OpenAgentDiff'},
+    'Editor && editor_agent_diff': {'ctrl-shift-r': 'agent::OpenAgentDiff'},
+}
 
 
 HEADER = """\
@@ -409,7 +443,7 @@ HEADER = """\
 
 
 def to_json(keymap: Keymap) -> str:
-    blocks: list[dict[str, object]] = [{'context': '', 'unbind': UNBIND}]
+    blocks: list[dict[str, object]] = [{'context': c, 'unbind': u} for c, u in UNBIND.items()]
     blocks.extend({'context': context, 'bindings': bindings} for context, bindings in keymap.items() if bindings)
     return HEADER + json.dumps(blocks, indent=2, ensure_ascii=False) + '\n'
 

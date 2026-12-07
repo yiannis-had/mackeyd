@@ -16,6 +16,48 @@
     }
   },
   {
+    "context": "Editor && mode == full",
+    "unbind": {
+      "ctrl-g": "go_to_line::Toggle"
+    }
+  },
+  {
+    "context": "Editor && (showing_code_actions || showing_completions)",
+    "unbind": {
+      "ctrl-n": "editor::ContextMenuNext"
+    }
+  },
+  {
+    "context": "ProjectSearchBar && !in_replace > Editor",
+    "unbind": {
+      "ctrl-enter": "editor::Newline"
+    }
+  },
+  {
+    "context": "Diagnostics",
+    "unbind": {
+      "ctrl-r": "diagnostics::ToggleDiagnosticsRefresh"
+    }
+  },
+  {
+    "context": "AcpThread",
+    "unbind": {
+      "ctrl--": "pane::GoBack"
+    }
+  },
+  {
+    "context": "AcpThread > Editor",
+    "unbind": {
+      "ctrl-shift-r": "agent::OpenAgentDiff"
+    }
+  },
+  {
+    "context": "Editor && editor_agent_diff",
+    "unbind": {
+      "ctrl-shift-r": "agent::OpenAgentDiff"
+    }
+  },
+  {
     "context": "",
     "bindings": {
       "ctrl-home": "menu::SelectFirst",
@@ -27,6 +69,8 @@
       "ctrl-super-escape": "menu::Cancel",
       "ctrl-super-c": "menu::Cancel",
       "escape": "menu::Cancel",
+      "ctrl-h": "zed::Hide",
+      "ctrl-alt-h": "zed::HideOthers",
       "ctrl-super-z": "edit_prediction::RatePredictions",
       "ctrl-super-i": "edit_prediction::ToggleMenu",
       "ctrl-super-s": "workspace::ToggleWorktreeSecurity",
@@ -127,6 +171,7 @@
       "ctrl-super-shift-f": "editor::SelectRight",
       "alt-shift-left": "editor::SelectToPreviousWordStart",
       "alt-shift-right": "editor::SelectToNextWordEnd",
+      "ctrl-super-shift-up": "editor::SelectToStartOfParagraph",
       "ctrl-super-shift-down": "editor::SelectToEndOfParagraph",
       "ctrl-shift-home": "editor::SelectToBeginning",
       "ctrl-shift-end": "editor::SelectToEnd",
@@ -192,6 +237,8 @@
       "ctrl-super-alt-home": "editor::SelectSmallerSyntaxNode",
       "ctrl-super-alt-end": "editor::SelectLargerSyntaxNode",
       "ctrl-super-alt-pageup": "editor::SelectPreviousSyntaxNode",
+      "ctrl-super-shift-right": "editor::SelectLargerSyntaxNode",
+      "ctrl-super-shift-left": "editor::SelectSmallerSyntaxNode",
       "ctrl-super-alt-pagedown": "editor::SelectNextSyntaxNode",
       "ctrl-d": [
         "editor::SelectNext",
@@ -416,7 +463,8 @@
       "ctrl-alt-s": "workspace::SaveAll",
       "ctrl-y": "agent::AllowOnce",
       "ctrl-alt-y": "agent::AllowAlways",
-      "ctrl-alt-z": "agent::RejectOnce"
+      "ctrl-alt-z": "agent::RejectOnce",
+      "ctrl-alt-l": "agent::ManageSkills"
     }
   },
   {
@@ -1716,7 +1764,8 @@
   {
     "context": "FileFinder || (FileFinder > Picker > Editor) || (FileFinder > Picker > menu)",
     "bindings": {
-      "ctrl-k": "pane::SplitUp"
+      "ctrl-k": "pane::SplitUp",
+      "ctrl-h": "pane::SplitLeft"
     }
   },
   {
@@ -1725,13 +1774,39 @@
       "ctrl-alt-[": "text_finder::Fold",
       "ctrl-alt-]": "text_finder::Unfold",
       "ctrl-shift-enter": "text_finder::ToggleFoldAll",
-      "ctrl-k": "pane::SplitUp"
+      "ctrl-k": "pane::SplitUp",
+      "ctrl-h": "pane::SplitLeft"
     }
   },
   {
     "context": "Editor && !agent_diff",
     "bindings": {
       "alt-y": null
+    }
+  },
+  {
+    "context": "BufferSearchBar > Editor",
+    "bindings": {
+      "ctrl-alt-l": "search::ToggleSelection"
+    }
+  },
+  {
+    "context": "ProjectSearchBar > Editor",
+    "bindings": {
+      "ctrl-alt-l": "search::ToggleSelection",
+      "ctrl-shift-j": "project_search::ToggleFilters"
+    }
+  },
+  {
+    "context": "Pane > Terminal",
+    "bindings": {
+      "ctrl-alt-l": "search::ToggleSelection"
+    }
+  },
+  {
+    "context": "ProjectSearchView > Editor",
+    "bindings": {
+      "ctrl-shift-j": "project_search::ToggleFilters"
     }
   }
 ]

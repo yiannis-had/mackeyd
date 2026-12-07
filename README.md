@@ -20,7 +20,7 @@ Run it as your normal user. It is safe to re-run, and the config files it overwr
 
 1. installs `keyd` and `keyd-application-mapper` and adds you to the `keyd` group (needed for per-app rules),
 2. installs `keyd/default.conf` to `/etc/keyd/` and `keyd/app.conf` to `~/.config/keyd/`,
-3. removes GNOME's Ctrl + Super shortcuts (see [Zed](#zed)); running `~/.config/mackeyd/gsettings.bak-<timestamp>.sh` puts them back,
+3. changes GNOME and GNOME Terminal shortcuts; `~/.config/mackeyd/gsettings.bak-<timestamp>.sh` undoes it,
 4. generates a Zed keymap for your Zed version (or uses `zed/keymap.json`) and installs it to `~/.config/zed/`,
 5. builds the browser extension,
 6. installs and enables keyd's GNOME extension (see [below](#gnome-extension)).
@@ -38,7 +38,7 @@ Most ⌘ shortcuts are the app's Ctrl shortcut (⌘ + C, ⌘ + T, ⌘ + ⇧ + Z,
 | ⌘ + Tab | switch apps (Tab / ⇧ + Tab / \` move, Q quits the app) |
 | ⌘ + \` | switch windows of the app (⇧ goes back) |
 | ⌘ + Q | close the window |
-| ⌘ + H / ⌘ + M | minimize |
+| ⌘ + M | minimize |
 | ⌘ + ← / → / ↑ / ↓ | start / end of line, top / bottom of document (add ⇧ to select) |
 | ⌘ + ⌫ / ⌘ + Delete | delete to line start / end |
 | ⌥ + ← / → | previous / next word (add ⇧ to select) |
@@ -51,12 +51,12 @@ Most ⌘ shortcuts are the app's Ctrl shortcut (⌘ + C, ⌘ + T, ⌘ + ⇧ + Z,
 | ⌃ + ⌘ + Q, ⌥ + L | lock |
 | ⌃ + ⌘ + F | fullscreen |
 | ⌃ + ⌘ + Space | emoji (GTK apps) |
-| ⌃ + ← / → | previous / next workspace (add ⇧ to move the window) |
+| ⌃ + ← / → | previous / next workspace |
 
 Per app (see `keyd/app.conf`):
-- **Terminals** (GNOME Terminal, Ptyxis, Console): ⌘ + C / V / T / W / N / F copy, paste, new tab, close, new window, find; ⌘ + K clears; ⌘ + = zooms; ⌘ + ⇧ + [ / ], ⌘ + ⌥ + ← / → and ⌘ + 1–9 switch tabs; ⌘ or ⌥ arrows / ⌫ / Delete edit the line or word.
-- **Chrome / Chromium:** ⌘ + [ / ] Back / Forward, ⌘ + Q quits.
-- **Firefox / LibreWolf:** ⌘ + [ / ] Back / Forward, ⌘ + 1–9 switch tabs, ⌘ + Q quits.
+- **GNOME Terminal:** ⌘ + C / V / T / W / N / F copy, paste, new tab, close, new window, find; ⌘ + K resets and clears; ⌘ + = zooms; ⌘ + ⇧ + [ / ], ⌘ + ⌥ + ← / → and ⌘ + 1–9 switch tabs; ⌘ or ⌥ arrows / ⌫ / Delete edit the line or word. ⌘ + A selects all and ⌘ + G / ⌘ + ⇧ + G find next / previous. Other ⌘ keys do nothing.
+- **Chrome / Chromium:** ⌘ + [ / ] Back / Forward, ⌘ + ⌥ + I / J / C developer tools / console / inspect, ⌘ + Q quits.
+- **Firefox / LibreWolf:** ⌘ + [ / ] Back / Forward, ⌘ + ⌥ + I / K / C developer tools / console / inspector, ⌘ + 1–9 switch tabs, ⌘ + Q quits.
 - **Slack:** ⌘ + [ / ] history, ⌘ + Q quits.
 - **Spotify:** ⌘ + [ / ] and ⌘ + ← / → Back / Forward, ⌘ + Q quits.
 - **Files:** ⌘ + [ / ] Back / Forward, ⌘ + ↑ parent folder, ⌘ + ↓ open, ⌘ + ⌫ trash, ⌘ + I properties, ⌘ + ⇧ + G go to folder, ⌘ + ⇧ + . hidden files, ⌘ + ⇧ + [ / ] and ⌘ + ⌥ + ← / → switch tabs.
@@ -95,9 +95,11 @@ Zed has an editor and a terminal in one window, so ⌘, ⌥ and ⌃ must reach i
 
 Because Ctrl + Super stands for real Ctrl, `install.sh` removes GNOME's Ctrl + Super shortcuts, such as opening a new window of dock app 1–9 (and Show Desktop on Ubuntu).
 
-The keymap adds the Mac bindings Zed's Linux keymap lacks, and makes the terminal panel work like GNOME Terminal: ⌘ + T / W open and close tabs, ⌘ + C / V copy and paste, ⌘ + K clears, ⌘ + 1–9 select a terminal, ⌘ keys Zed doesn't use do nothing, and real Ctrl + letter goes to the shell. ⌥ + Tab is sent as ⌥ + L, because GNOME owns Alt + Tab.
+The keymap adds the Mac bindings Zed's Linux keymap lacks, and makes the terminal panel work like GNOME Terminal: ⌘ + T / W open and close tabs, ⌘ + C / V copy and paste, ⌘ + K clears, ⌘ + 1–9 select a terminal, ⌘ keys Zed doesn't use do nothing, and real Ctrl + letter goes to the shell.
 
 Because ⌃ is sent as Ctrl + Super (Super on its own belongs to GNOME), ⌃ + ⌘ + key acts as ⌃ + key in Zed, and ⌃ + ⌥ + ⌘ + key as ⌃ + ⌥ + key. The few shortcuts lost this way are in the command palette.
+
+The keymap assumes Zed's default base keymap (`"base_keymap": "Zed"`). With another one, such as VS Code, some shortcuts won't match the Mac.
 
 <details>
 <summary>Regenerate the keymap</summary>

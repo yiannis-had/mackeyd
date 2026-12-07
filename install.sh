@@ -59,8 +59,15 @@ echo "==> GNOME: free Ctrl+Super for Zed"
 # Ctrl+Super shortcuts so they don't swallow those keys (Ctrl+D, Ctrl+1..9).
 # Physical Super is the Opt layer, so these were unreachable anyway. Only the
 # Ctrl+Super entries are removed; the old values go to a restore script.
+RESTORE=~/.config/mackeyd/gsettings.bak-$TS.sh
+# Change a GNOME setting, saving its old value to the restore script.
+gset() {
+  [ -e "$RESTORE" ] || { mkdir -p ~/.config/mackeyd; echo '#!/bin/sh' >"$RESTORE"; chmod +x "$RESTORE"; }
+  printf 'gsettings set %s %s "%s"\n' "$1" "$2" "$(gsettings get "$1" "$2")" >>"$RESTORE"
+  gsettings set "$1" "$2" "$3"
+}
 free_ctrl_super() {
-  local restore=~/.config/mackeyd/gsettings.bak-$TS.sh schema key value item items new
+  local schema key value item items new
   local ctrl='<(control|primary|ctrl)>' super='<super>' keep changed=0
   shopt -s nocasematch
   while read -r schema key value; do
@@ -73,16 +80,33 @@ free_ctrl_super() {
     done
     [ ${#keep[@]} -eq ${#items[@]} ] && continue
     new="[$(IFS=,; echo "${keep[*]}")]"
-    [ $changed = 1 ] || { mkdir -p ~/.config/mackeyd; echo '#!/bin/sh' >"$restore"; chmod +x "$restore"; changed=1; }
-    printf 'gsettings set %s %s "%s"\n' "$schema" "$key" "$value" >>"$restore"
-    gsettings set "$schema" "$key" "$new"
+    gset "$schema" "$key" "$new"
+    changed=1
     echo "  $schema $key: $value -> $new"
   done < <(gsettings list-recursively | grep -E '^[^ ]*(keybindings|media-keys|dash-to-dock) ')
   shopt -u nocasematch
-  if [ $changed = 1 ]; then echo "  old values saved to $restore (run it to restore them)"
+  if [ $changed = 1 ]; then echo "  old values saved to $RESTORE (run it to restore them)"
   else echo "  nothing to change"; fi
 }
 free_ctrl_super
+
+echo "==> GNOME Terminal: shortcuts for ⌘ + K and ⌘ + A"
+# keyd/app.conf sends ⌘ + K / ⌘ + A as Ctrl + Shift + K / A. GNOME Terminal leaves
+# Reset and Clear and Select All unbound; bind them, unless already set.
+terminal_shortcuts() {
+  local schema=org.gnome.Terminal.Legacy.Keybindings:/org/gnome/terminal/legacy/keybindings/ action accel
+  gsettings list-keys "$schema" >/dev/null 2>&1 || { echo "  GNOME Terminal not installed"; return 0; }
+  for pair in reset-and-clear:'<Control><Shift>k' select-all:'<Control><Shift>a'; do
+    action=${pair%%:*} accel=${pair#*:}
+    if [ "$(gsettings get "$schema" "$action")" = "'disabled'" ]; then
+      gset "$schema" "$action" "$accel"
+      echo "  $action: $accel"
+    else
+      echo "  $action already set to $(gsettings get "$schema" "$action"), leaving it"
+    fi
+  done
+}
+terminal_shortcuts
 
 echo "==> Zed keymap"
 # Generate a keymap from the installed Zed's own default keymaps, into $1. If
