@@ -95,9 +95,9 @@ Zed has an editor and a terminal in one window, so ⌘, ⌥ and ⌃ must reach i
 
 Because Ctrl + Super stands for real Ctrl, `install.sh` removes GNOME's Ctrl + Super shortcuts, such as opening a new window of dock app 1–9 (and Show Desktop on Ubuntu).
 
-The keymap adds the Mac bindings Zed's Linux keymap lacks, and makes the terminal panel work like GNOME Terminal: ⌘ + T / W open and close tabs, ⌘ + C / V copy and paste, ⌘ + K clears, ⌘ + 1–9 select a terminal, ⌘ keys Zed doesn't use do nothing, and real Ctrl + letter goes to the shell.
+Since ⌘ also arrives as Ctrl, ⌃ + ⌘ usually behaves like ⌃, and ⌃ + ⌥ + ⌘ like ⌃ + ⌥. Use the command palette for the few conflicting shortcuts.
 
-Because ⌃ is sent as Ctrl + Super (Super on its own belongs to GNOME), ⌃ + ⌘ + key acts as ⌃ + key in Zed, and ⌃ + ⌥ + ⌘ + key as ⌃ + ⌥ + key. The few shortcuts lost this way are in the command palette.
+The keymap adds the Mac bindings Zed's Linux keymap lacks, and makes the terminal panel work like GNOME Terminal: ⌘ + T / W open and close tabs, ⌘ + C / V copy and paste, ⌘ + K clears, ⌘ + 1–9 select a terminal, ⌘ keys Zed doesn't use do nothing, and real Ctrl + letter goes to the shell.
 
 The keymap assumes Zed's default base keymap (`"base_keymap": "Zed"`). With another one, such as VS Code, some shortcuts won't match the Mac.
 
