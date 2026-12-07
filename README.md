@@ -87,11 +87,11 @@ keyd can't tell whether a text field is focused, so in browsers ⌘ + ← / → 
 
 Zed has an editor and a terminal in one window, so ⌘, ⌥ and ⌃ must reach it as three different modifiers. While Zed has focus, keyd sends:
 
-| Mac key | Physical key | Zed receives | in the keymap |
-|---|---|---|---|
-| ⌘ | Alt | Ctrl | `ctrl-x` |
-| ⌥ | Super | Alt | `alt-x` |
-| ⌃ | Ctrl | Ctrl + Super | `ctrl-super-x` |
+| Mac key | Physical key | Zed receives |
+|---|---|---|
+| ⌘ | Alt | Ctrl |
+| ⌥ | Super | Alt |
+| ⌃ | Ctrl | Ctrl + Super |
 
 Because Ctrl + Super stands for real Ctrl, `install.sh` removes GNOME's Ctrl + Super shortcuts, such as opening a new window of dock app 1–9 (and Show Desktop on Ubuntu).
 
