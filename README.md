@@ -30,7 +30,7 @@ Run it as your normal user. It is safe to re-run, and the config files it overwr
 Most ⌘ shortcuts are the app's Ctrl shortcut (⌘ + C, ⌘ + T, ⌘ + ⇧ + Z, ...).
 
 <details>
-<summary>All shortcuts</summary>
+<summary>Main shortcuts</summary>
 
 | Keys | Does |
 |---|---|
@@ -55,10 +55,10 @@ Most ⌘ shortcuts are the app's Ctrl shortcut (⌘ + C, ⌘ + T, ⌘ + ⇧ + Z,
 
 Per app (see `keyd/app.conf`):
 - **GNOME Terminal:** ⌘ + C / V / T / W / N / F copy, paste, new tab, close, new window, find; ⌘ + K resets and clears; ⌘ + = zooms; ⌘ + ⇧ + [ / ], ⌘ + ⌥ + ← / → and ⌘ + 1–9 switch tabs; ⌘ or ⌥ arrows / ⌫ / Delete edit the line or word. ⌘ + A selects all and ⌘ + G / ⌘ + ⇧ + G find next / previous. Other ⌘ keys do nothing.
-- **Chrome / Chromium:** ⌘ + [ / ] Back / Forward, ⌘ + ⌥ + I / J / C developer tools / console / inspect, ⌘ + Q quits.
-- **Firefox / LibreWolf:** ⌘ + [ / ] Back / Forward, ⌘ + ⌥ + I / K / C developer tools / console / inspector, ⌘ + 1–9 switch tabs, ⌘ + Q quits.
-- **Slack:** ⌘ + [ / ] history, ⌘ + Q quits.
-- **Spotify:** ⌘ + [ / ] and ⌘ + ← / → Back / Forward, ⌘ + Q quits.
+- **Chrome / Chromium:** ⌘ + [ / ] Back / Forward, ⌘ + Y history, ⌘ + ⌥ + I / J / C developer tools / console / inspect, ⌘ + Q quits.
+- **Firefox / LibreWolf:** ⌘ + [ / ] Back / Forward, ⌘ + Y history, ⌘ + ⌥ + I / K / C developer tools / console / inspector, ⌘ + 1–9 switch tabs, ⌘ + Q quits.
+- **Slack:** ⌘ + [ / ] history, ⌘ + Y history list, ⌘ + ⇧ + Space mutes a huddle, ⌘ + ⌥ + ⇧ + C code block, ⌃ + 1–6 tabs, ⌘ + Q quits.
+- **Spotify:** ⌘ + [ / ], ⌘ + ⌥ + ← / → and ⌥ + ← / → Back / Forward (⌥ + ← / → still move by word in text fields), ⌘ + ↑ / ↓ volume, ⌘ + Q quits.
 - **Files:** ⌘ + [ / ] Back / Forward, ⌘ + ↑ parent folder, ⌘ + ↓ open, ⌘ + ⌫ trash, ⌘ + I properties, ⌘ + ⇧ + G go to folder, ⌘ + ⇧ + . hidden files, ⌘ + ⇧ + [ / ] and ⌘ + ⌥ + ← / → switch tabs.
 - **Zed:** ⌘ + Q quits; see [Zed](#zed).
 
