@@ -100,17 +100,17 @@ EXPECTED: dict[str, str] = {
     'alt-tab': 'alt-l',
     'ctrl-alt-left': 'ctrl-super-alt-left',
     'ctrl-cmd-up': 'ctrl-super-alt-pageup',
-    # ⌘ + H / ⌘ + ⇧ + H are plain shortcuts, ⌃ + ⇧ arrows reach Zed, ⌥ + Space types a space
+    # ⌘ + H / ⌘ + ⇧ + H are plain shortcuts, ⌃ + ⇧ arrows reach Zed, ⌥ + Space / ⌥ + ` type a space / backtick
     'cmd-h': 'ctrl-h',
     'cmd-shift-h': 'ctrl-shift-h',
     'ctrl-shift-right': 'ctrl-super-shift-right',
     'ctrl-shift-up': 'ctrl-super-shift-up',
     'alt-space': 'space',
+    'alt-`': '`',
 }
 NEVER_REACH_ZED: list[str] = [
     'cmd-m',           # minimize (GNOME)
     'alt-f4',          # GNOME's close window
-    'alt-`',           # GNOME's switch windows
     'cmd-tab',         # app switcher
     'ctrl-left',       # previous workspace (GNOME)
     'ctrl-up',         # Activities overview
