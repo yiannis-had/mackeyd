@@ -22,8 +22,9 @@ Run it as your normal user. It is safe to re-run, and the config files it overwr
 2. installs `keyd/default.conf` to `/etc/keyd/` and `keyd/app.conf` to `~/.config/keyd/`,
 3. changes GNOME and GNOME Terminal shortcuts; `~/.config/mackeyd/gsettings.bak-<timestamp>.sh` undoes it,
 4. generates a Zed keymap for your Zed version (or uses `zed/keymap.json`) and installs it to `~/.config/zed/`,
-5. builds the browser extension,
-6. installs and enables keyd's GNOME extension (see [below](#gnome-extension)).
+5. installs and enables keyd's GNOME extension (see [below](#gnome-extension)).
+
+The browser extension is installed separately, see [below](#browser-extension).
 
 ## Shortcuts
 
@@ -80,8 +81,13 @@ To check it: `gnome-extensions info keyd` should show `State: ACTIVE`. Mapper er
 
 keyd can't tell whether a text field is focused, so in browsers ⌘ + ← / → is sent as a Right Ctrl tap + Home / End. The extension turns that into Back / Forward, except in text fields, where it stays line start / end. Its popup shows what the last press did and has per-site settings.
 
-- **Chrome:** `chrome://extensions` → Developer mode → *Load unpacked* → `browser-extension/dist/chrome`.
-- **Firefox:** `about:addons` → gear → *Install Add-on From File* → `browser-extension/dist/mac-nav.xpi`. It's unsigned: Firefox ESR, Developer Edition and Nightly need `xpinstall.signatures.required` set to `false` in `about:config` first. Regular Firefox can only load it until restart (`about:debugging` → *Load Temporary Add-on*).
+- **Chrome:** download `mac-nav-chrome.zip` from [Releases](https://github.com/yiannis-had/mackeyd/releases) and extract it, then `chrome://extensions` → Developer mode → *Load unpacked* → the extracted folder.
+- **Firefox:** install it from [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/arrow-back-forward-keyd/), or download the signed `mac-nav.xpi` from [Releases](https://github.com/yiannis-had/mackeyd/releases) and open it in Firefox.
+
+To build it from source, run `bash browser-extension/build.sh` (or add `chrome` or `firefox` to build one). It writes to `browser-extension/dist/`:
+
+- `chrome/`: load it with *Load unpacked*; `mac-nav-chrome.zip` is the same files, zipped.
+- `mac-nav.xpi`: unsigned, so regular Firefox only loads it until restart (`about:debugging` → *Load Temporary Add-on*). Firefox ESR (Debian's default Firefox), Developer Edition and Nightly can install it for good: set `xpinstall.signatures.required` to `false` in `about:config`, then `about:addons` → gear → *Install Add-on From File*. Regular Firefox ignores that setting.
 
 ## Zed
 

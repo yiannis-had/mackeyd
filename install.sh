@@ -1,6 +1,6 @@
 #!/bin/bash
 # macOS-style keys for GNOME on Debian 13 (and Ubuntu 24.04-26.10): keyd, app
-# rules, Zed keymap, browser extension build, and keyd's GNOME extension.
+# rules, Zed keymap and keyd's GNOME extension.
 # Run as your normal user (uses sudo). Safe to re-run: the config files it
 # overwrites are backed up as *.bak-<timestamp>, removed GNOME shortcuts go to a
 # restore script.
@@ -141,9 +141,6 @@ mkdir -p ~/.config/zed
 backup ~/.config/zed/keymap.json
 install -m 644 "$keymap" ~/.config/zed/keymap.json
 
-echo "==> Browser extension"
-bash "$HERE/browser-extension/build.sh"
-
 echo "==> GNOME extension"
 EXT=~/.local/share/gnome-shell/extensions/keyd
 if [ -e "$EXT" ] || [ -L "$EXT" ]; then
@@ -180,9 +177,9 @@ Done. Remaining steps:
                   id -nG | grep -w keyd         -> must list keyd
      Mapper errors go to ~/.config/keyd/app.log
   2. Browser extension:
-     Chrome:  chrome://extensions -> Developer mode -> Load unpacked ->
-              $HERE/browser-extension/dist/chrome
-     Firefox: about:addons -> gear -> Install Add-on From File ->
-              $HERE/browser-extension/dist/mac-nav.xpi
-              (unsigned: see the README)
+     Chrome:  download mac-nav-chrome.zip from
+              https://github.com/yiannis-had/mackeyd/releases, extract it, then
+              chrome://extensions -> Developer mode -> Load unpacked -> that folder
+     Firefox: https://addons.mozilla.org/firefox/addon/arrow-back-forward-keyd/
+              or mac-nav.xpi from the same releases page
 MSG

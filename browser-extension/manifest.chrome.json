@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "⌘+Arrow Back/Forward (keyd)",
-  "version": "2.8",
+  "version": "1.0.0",
   "description": "Goes back/forward on pages, but not in text fields, where it moves to line start/end instead.",
   "permissions": [
     "tabs",
