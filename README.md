@@ -39,6 +39,7 @@ Most ⌘ shortcuts are the app's Ctrl shortcut (⌘ + C, ⌘ + T, ⌘ + ⇧ + Z,
 | ⌘ + Tab | switch apps (Tab / ⇧ + Tab / \` move, Q quits the app) |
 | ⌘ + \` | switch windows of the app (⇧ goes back) |
 | ⌘ + Q | close the window |
+| ⌘ (tap alone) | menu bar (File, Edit, View, ...) |
 | ⌘ + M | minimize |
 | ⌘ + ← / → / ↑ / ↓ | start / end of line, top / bottom of document (add ⇧ to select) |
 | ⌘ + ⌫ / ⌘ + Delete | delete to line start / end |
@@ -51,6 +52,8 @@ Most ⌘ shortcuts are the app's Ctrl shortcut (⌘ + C, ⌘ + T, ⌘ + ⇧ + Z,
 | ⌘ + ⇧ + 4 / 5 | screenshot tool (area, window, screen recording) |
 | ⌃ + ⌘ + Q, ⌥ + L | lock |
 | ⌃ + ⌘ + F | fullscreen |
+| ⌃ + ⌥ + ↩ | maximize / restore the window |
+| ⌃ + ⌥ + ← / → | snap the window to the left / right half |
 | ⌃ + ⌘ + Space | emoji (GTK apps) |
 | ⌃ + ← / → | previous / next workspace |
 

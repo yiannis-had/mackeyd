@@ -337,8 +337,7 @@
   {
     "context": "Editor && jupyter",
     "bindings": {
-      "ctrl-super-shift-enter": "repl::Run",
-      "ctrl-super-alt-enter": "repl::RunInPlace"
+      "ctrl-super-shift-enter": "repl::Run"
     }
   },
   {
@@ -1807,6 +1806,19 @@
     "context": "ProjectSearchView > Editor",
     "bindings": {
       "ctrl-shift-j": "project_search::ToggleFilters"
+    }
+  },
+  {
+    "context": "ApplicationMenu > menu",
+    "bindings": {
+      "left": "app_menu::ActivateMenuLeft",
+      "right": "app_menu::ActivateMenuRight"
+    }
+  },
+  {
+    "context": "ApplicationMenu > menu > menu",
+    "bindings": {
+      "left": "menu::SelectParent"
     }
   }
 ]

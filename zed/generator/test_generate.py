@@ -73,6 +73,10 @@ class KeydRules(unittest.TestCase):
         self.assertEqual(SMALL_KEYD.layer_of('leftalt'), 'cmd')
         self.assertEqual(SMALL_KEYD.layer_of('leftshift'), 'shift')
 
+    def test_overloaded_modifier_key_maps_to_its_hold_layer(self):
+        keyd = Keyd('[main]\nleftalt = overload(cmd, f10)\n\n[cmd:C]\n')
+        self.assertEqual(keyd.layer_of('leftalt'), 'cmd')
+
 
 REPO_KEYD = Keyd.from_repo()
 
@@ -256,6 +260,12 @@ class GeneratedKeymap(unittest.TestCase):
     def test_overrides_keymaps_are_read(self):
         finder = 'TextFinder || (TextFinder > Picker > Editor) || (TextFinder > Picker > menu)'
         self.assertEqual(self.binding(finder, 'ctrl-alt-['), 'text_finder::Fold')
+
+    def test_arrows_move_between_menu_bar_menus(self):
+        contexts = list(generated_keymap())
+        self.assertEqual(self.binding('ApplicationMenu > menu', 'right'), 'app_menu::ActivateMenuRight')
+        self.assertEqual(self.binding('ApplicationMenu > menu > menu', 'left'), 'menu::SelectParent')
+        self.assertLess(contexts.index('ApplicationMenu > menu'), contexts.index('ApplicationMenu > menu > menu'))
 
     def test_no_binding_needs_a_key_gnome_takes(self):
         for context, bindings in generated_keymap().items():

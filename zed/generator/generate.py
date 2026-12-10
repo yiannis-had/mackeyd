@@ -157,10 +157,11 @@ class Keyd:
                 self.bindings.setdefault(layer, {})[key] = value
 
     def layer_of(self, physical_key: str) -> str:
-        """The layer a modifier key activates, e.g. 'leftalt' -> 'cmd'."""
-        match = re.fullmatch(r'layer\((\w+)\)', self.bindings['main'].get(physical_key, ''))
+        """The layer a modifier key activates when held, e.g. 'leftalt' -> 'cmd'
+        for layer(cmd) or overload(cmd, f10)."""
+        match = re.fullmatch(r'(?:layer\((\w+)|overload\((\w+),.*)\)', self.bindings['main'].get(physical_key, ''))
         if match:
-            return match.group(1)
+            return match.group(1) or match.group(2)
         return {'leftshift': 'shift', 'leftcontrol': 'control', 'leftalt': 'alt', 'leftmeta': 'meta'}[physical_key]
 
     def press(self, layers: list[str], key: str) -> tuple[set[str], str] | None:
@@ -348,6 +349,13 @@ def build_keymap(keyd: Keyd, mac: Bindings, linux: Bindings) -> tuple[Keymap, li
     for context in ('ProjectSearchView', 'ProjectSearchBar'):
         if (context, 'ctrl-shift-j') in chosen:
             keymap.setdefault(f'{context} > Editor', {})['ctrl-shift-j'] = chosen[(context, 'ctrl-shift-j')][1]
+
+    # In an open menu of the menu bar (title_bar.show_menus), Linux Zed's ← / → open and
+    # close submenus and don't pass the key on, so its own ← / → for the previous / next
+    # menu never run. Move between menus as on a Mac (↩ opens a submenu); in a submenu,
+    # ← still goes back. The submenu rule must come after: both match there, and later wins.
+    keymap['ApplicationMenu > menu'] = {'left': 'app_menu::ActivateMenuLeft', 'right': 'app_menu::ActivateMenuRight'}
+    keymap['ApplicationMenu > menu > menu'] = {'left': 'menu::SelectParent'}
 
     add_terminal_rules(keymap, mac, linux)
     return keymap, skipped, notes

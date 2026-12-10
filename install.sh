@@ -117,7 +117,7 @@ generate_zed_keymap() {
   zed=$(command -v zed || command -v zeditor) || { echo "  Zed not found"; return 1; }
   ver=$("$zed" --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -n1)
   [ -n "$ver" ] || { echo "  couldn't read Zed's version"; return 1; }
-  # Preview builds print "Zed preview 1.32.0 ..."; their tag is v1.32.0-pre.
+  # Preview builds print "Zed preview 1.xy.z ..."; their tag is v1.xy.z-pre.
   "$zed" --version 2>/dev/null | grep -q '^Zed preview ' && ver+=-pre
   python3 -c 'import sys; sys.exit(sys.version_info < (3, 12))' 2>/dev/null \
     || { echo "  needs python3 >= 3.12"; return 1; }
