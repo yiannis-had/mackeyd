@@ -62,7 +62,7 @@ Per app (see `keyd/app.conf`):
 - **Chrome / Chromium:** ⌘ + [ / ] Back / Forward, ⌘ + Y history, ⌘ + ⌥ + I / J / C developer tools / console / inspect, ⌘ + Q quits.
 - **Firefox / LibreWolf:** ⌘ + [ / ] Back / Forward, ⌘ + Y history, ⌘ + ⌥ + I / K / C developer tools / console / inspector, ⌘ + 1–9 switch tabs, ⌘ + Q quits.
 - **Slack:** ⌘ + [ / ] history, ⌘ + Y history list, ⌘ + ⇧ + Space mutes a huddle, ⌘ + ⌥ + ⇧ + C code block, ⌃ + 1–6 tabs, ⌘ + Q quits.
-- **Spotify:** ⌘ + [ / ], ⌘ + ⌥ + ← / → and ⌥ + ← / → Back / Forward (⌥ + ← / → still move by word in text fields), ⌘ + ↑ / ↓ volume, ⌘ + Q quits.
+- **Spotify:** ⌘ + ← / → previous / next song, ⌘ + [ / ] and ⌘ + ⌥ + ← / → Back / Forward, ⌘ + ↑ / ↓ volume, ⌘ + Q quits.
 - **Files:** ⌘ + [ / ] Back / Forward, ⌘ + ↑ parent folder, ⌘ + ↓ open, ⌘ + ⌫ trash, ⌘ + I properties, ⌘ + ⇧ + G go to folder, ⌘ + ⇧ + . hidden files, ⌘ + ⇧ + [ / ] and ⌘ + ⌥ + ← / → switch tabs.
 - **Zed:** ⌘ + Q quits; see [Zed](#zed).
 
