@@ -1,11 +1,11 @@
 {
   "manifest_version": 2,
-  "name": "⌘+Arrow Back/Forward (keyd)",
-  "version": "1.0.0",
+  "name": "Cmd + Left/Right Arrow (keyd)",
+  "version": "1.0.1",
   "description": "Goes back/forward on pages, but not in text fields, where it moves to line start/end instead.",
   "browser_specific_settings": {
     "gecko": {
-      "id": "mac-nav-51052c5fcf4a@local",
+      "id": "mac-nav-67cd15409a13@local",
       "strict_min_version": "115.0",
       "data_collection_permissions": {
         "required": ["none"]
