@@ -180,6 +180,6 @@ Done. Remaining steps:
      Chrome:  download mac-nav-chrome.zip from
               https://github.com/yiannis-had/mackeyd/releases, extract it, then
               chrome://extensions -> Developer mode -> Load unpacked -> that folder
-     Firefox: https://addons.mozilla.org/firefox/addon/arrow-back-forward-keyd/
+     Firefox: https://addons.mozilla.org/firefox/addon/cmd-left-right-arrow-keyd/
               or mac-nav.xpi from the same releases page
 MSG

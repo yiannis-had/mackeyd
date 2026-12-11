@@ -62,7 +62,7 @@ Per app (see `keyd/app.conf`):
 - **Chrome / Chromium:** ⌘ + [ / ] Back / Forward, ⌘ + Y history, ⌘ + ⌥ + I / J / C developer tools / console / inspect, ⌘ + Q quits.
 - **Firefox / LibreWolf:** ⌘ + [ / ] Back / Forward, ⌘ + Y history, ⌘ + ⌥ + I / K / C developer tools / console / inspector, ⌘ + 1–9 switch tabs, ⌘ + Q quits.
 - **Slack:** ⌘ + [ / ] history, ⌘ + Y history list, ⌘ + ⇧ + Space mutes a huddle, ⌘ + ⌥ + ⇧ + C code block, ⌃ + 1–6 tabs, ⌘ + Q quits.
-- **Spotify:** ⌘ + [ / ], ⌘ + ⌥ + ← / → and ⌥ + ← / → Back / Forward (⌥ + ← / → still move by word in text fields), ⌘ + ↑ / ↓ volume, ⌘ + Q quits.
+- **Spotify:** ⌘ + ← / → previous / next song, ⌘ + [ / ] and ⌘ + ⌥ + ← / → Back / Forward, ⌘ + ↑ / ↓ volume, ⌘ + Q quits.
 - **Files:** ⌘ + [ / ] Back / Forward, ⌘ + ↑ parent folder, ⌘ + ↓ open, ⌘ + ⌫ trash, ⌘ + I properties, ⌘ + ⇧ + G go to folder, ⌘ + ⇧ + . hidden files, ⌘ + ⇧ + [ / ] and ⌘ + ⌥ + ← / → switch tabs.
 - **Zed:** ⌘ + Q quits; see [Zed](#zed).
 
@@ -85,7 +85,7 @@ To check it: `gnome-extensions info keyd` should show `State: ACTIVE`. Mapper er
 keyd can't tell whether a text field is focused, so in browsers ⌘ + ← / → is sent as a Right Ctrl tap + Home / End. The extension turns that into Back / Forward, except in text fields, where it stays line start / end. Its popup shows what the last press did and has per-site settings.
 
 - **Chrome:** download `mac-nav-chrome.zip` from [Releases](https://github.com/yiannis-had/mackeyd/releases) and extract it, then `chrome://extensions` → Developer mode → *Load unpacked* → the extracted folder.
-- **Firefox:** install it from [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/arrow-back-forward-keyd/), or download the signed `mac-nav.xpi` from [Releases](https://github.com/yiannis-had/mackeyd/releases) and open it in Firefox.
+- **Firefox:** install it from [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/cmd-left-right-arrow-keyd/), or download the signed `mac-nav.xpi` from [Releases](https://github.com/yiannis-had/mackeyd/releases) and open it in Firefox.
 
 To build it from source, run `bash browser-extension/build.sh` (or add `chrome` or `firefox` to build one). It writes to `browser-extension/dist/`:
 
